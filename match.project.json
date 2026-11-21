@@ -1,0 +1,29 @@
+{
+  "name": "Bigfoot-Match",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server/Match"
+      },
+      "ServerCommon": {
+        "$path": "src/server/Common"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client/Match"
+        },
+        "ClientCommon": {
+          "$path": "src/client/Common"
+        }
+      }
+    }
+  }
+}

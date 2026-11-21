@@ -1,0 +1,29 @@
+{
+  "name": "Bigfoot-Lobby",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server/Lobby"
+      },
+      "ServerCommon": {
+        "$path": "src/server/Common"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client/Lobby"
+        },
+        "ClientCommon": {
+          "$path": "src/client/Common"
+        }
+      }
+    }
+  }
+}
