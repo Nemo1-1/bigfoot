@@ -5,6 +5,8 @@ registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 
 [dependencies]
+# Custom physics replication + lag compensation for hitboxes (https://github.com/Parihsz/Chrono)
+chrono = "parihsz/chrono@2.4.1"
 # Promise = "evaera/promise@4"
 # Trove = "sleitnick/trove@1"
 
