@@ -21,14 +21,15 @@
 
 ## Структура
 
-| Папка | Куда попадает в игре | Кто отвечает |
-|---|---|---|
-| `src/shared` | ReplicatedStorage/Shared | Оба, по договорённости |
-| `src/server/Common` | ServerScriptService/ServerCommon | Бекназар |
-| `src/server/Lobby`, `src/server/Match` | ServerScriptService/Server | Бекназар |
-| `src/client/Common` | StarterPlayerScripts/ClientCommon | Автор идеи |
-| `src/client/Lobby`, `src/client/Match` | StarterPlayerScripts/Client | Автор идеи |
-| `docs/` | — (хранилище Obsidian) | Автор идеи |
+| Папка | Куда попадает в игре |
+|---|---|
+| `src/shared` | ReplicatedStorage/Shared (меняем только по договорённости) |
+| `src/server/Common` | ServerScriptService/ServerCommon |
+| `src/server/Lobby`, `src/server/Match` | ServerScriptService/Server |
+| `src/client/Common` | StarterPlayerScripts/ClientCommon |
+| `src/client/Lobby`, `src/client/Match` | StarterPlayerScripts/Client |
+| `assets/` | Модели (Blender, GLB) |
+| `docs/` | — (хранилище Obsidian) |
 
 ## Проверки
 

@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1540 1220" width="1540" height="1220" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#2c4434" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid5" width="250" height="250" patternUnits="userSpaceOnUse">
+      <path d="M 250 0 L 0 0 0 250" fill="none" stroke="#3a5a45" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="1540" height="1220" fill="#0e1712"/>
+
+  <!-- Title -->
+  <text x="20" y="38" font-size="26" font-weight="700" fill="#efe9d8">BIGFOOT — чертёж карты Match</text>
+  <text x="20" y="62" font-size="14" fill="#a9b8ad">2244 × 2244 стадов (площадь Baseplate × 1,2) · 1 клетка = 100 стадов · север сверху (−Z в Roblox)</text>
+
+  <g transform="translate(20,80)">
+    <!-- Whole map: dense forest border -->
+    <rect x="0" y="0" width="1122" height="1122" fill="#152519"/>
+    <!-- Playable area -->
+    <rect x="60" y="60" width="1002" height="1002" fill="#1e3426"/>
+    <rect x="0" y="0" width="1122" height="1122" fill="url(#grid)"/>
+    <rect x="0" y="0" width="1122" height="1122" fill="url(#grid5)"/>
+    <rect x="60" y="60" width="1002" height="1002" fill="none" stroke="#6b5a3a" stroke-width="3" stroke-dasharray="10 8"/>
+    <text x="70" y="52" font-size="12" fill="#8f8a6c">граница: густой лес и скалы (непроходимо, 120 стадов)</text>
+
+    <!-- NE plateau and cliff -->
+    <path d="M 760 60 Q 860 230 1062 300 L 1062 60 Z" fill="#26402f"/>
+    <path d="M 760 60 Q 860 230 1062 300" fill="none" stroke="#8a6f4a" stroke-width="4" stroke-dasharray="3 6"/>
+    <text x="1050" y="84" font-size="12" fill="#b9a780" text-anchor="end">плато (выше на ~40 стадов)</text>
+    <text x="1000" y="292" font-size="12" fill="#b9a780" transform="rotate(20 1000 292)">обрыв</text>
+
+    <!-- River -->
+    <path d="M 893 236 C 860 320, 800 360, 770 420 S 690 520, 680 600 S 660 720, 620 790 S 520 900, 450 980 S 330 1080, 300 1122"
+          fill="none" stroke="#2f6fae" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 893 236 C 860 320, 800 360, 770 420 S 690 520, 680 600 S 660 720, 620 790 S 520 900, 450 980 S 330 1080, 300 1122"
+          fill="none" stroke="#5ea3e0" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    <text x="700" y="660" font-size="13" fill="#8cc4f2" transform="rotate(-75 700 660)">река</text>
+
+    <!-- Road (main) -->
+    <path d="M 590 612 C 630 680, 645 710, 655 722 C 700 780, 790 830, 835 852 L 1040 900 L 1122 905"
+          fill="none" stroke="#7a5c3c" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 590 612 C 630 680, 645 710, 655 722 C 700 780, 790 830, 835 852 L 1040 900 L 1122 905"
+          fill="none" stroke="#a88660" stroke-width="2" stroke-dasharray="14 10"/>
+    <text x="960" y="872" font-size="12" fill="#d3b88f" transform="rotate(14 960 872)">грунтовая дорога</text>
+
+    <!-- Trails -->
+    <g fill="none" stroke="#cdb88c" stroke-width="3" stroke-dasharray="8 7" opacity="0.85">
+      <path d="M 561 560 C 540 450, 585 330, 561 215"/>
+      <path d="M 520 585 C 430 560, 330 540, 270 528"/>
+      <path d="M 222 495 L 212 400"/>
+      <path d="M 535 625 C 480 720, 420 800, 378 858"/>
+      <path d="M 345 860 C 290 760, 250 650, 232 562"/>
+      <path d="M 598 568 C 680 520, 720 482, 745 466 C 790 420, 840 330, 880 268"/>
+      <path d="M 605 178 C 700 150, 800 170, 885 222"/>
+      <path d="M 392 896 C 440 930, 480 952, 505 962 C 600 952, 720 905, 820 872"/>
+      <path d="M 752 470 C 785 495, 805 510, 822 528"/>
+      <path d="M 885 665 C 880 700, 870 725, 862 755"/>
+      <path d="M 481 175 C 420 172, 380 168, 332 165"/>
+      <path d="M 215 352 C 222 320, 232 295, 240 270"/>
+    </g>
+
+    <!-- Bridges and ford -->
+    <g>
+      <rect x="728" y="452" width="36" height="14" fill="#9a7a52" stroke="#e6cf9e" stroke-width="2" transform="rotate(-35 746 459)"/>
+      <text x="726" y="438" font-size="12" fill="#e6cf9e" text-anchor="end">Мост 1</text>
+      <rect x="638" y="714" width="36" height="16" fill="#9a7a52" stroke="#e6cf9e" stroke-width="2" transform="rotate(30 656 722)"/>
+      <text x="584" y="748" font-size="12" fill="#e6cf9e">Мост 2</text>
+      <circle cx="505" cy="962" r="12" fill="none" stroke="#e6cf9e" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="522" y="988" font-size="12" fill="#e6cf9e">Брод (медленно, шумно)</text>
+    </g>
+
+    <!-- ZONE 5: Waterfall + lair + totems (danger) -->
+    <circle cx="915" cy="215" r="95" fill="#c0504d" fill-opacity="0.16" stroke="#d9625e" stroke-width="2.5"/>
+    <path d="M 880 228 L 906 228 L 902 262 L 884 262 Z" fill="#8fd0ff" opacity="0.9"/>
+    <ellipse cx="935" cy="192" rx="26" ry="16" fill="#0a0a0a" stroke="#d9625e" stroke-width="2"/>
+    <text x="935" y="197" font-size="11" fill="#ffb3b0" text-anchor="middle">логово</text>
+    <g stroke="#e8d9b0" stroke-width="3">
+      <line x1="865" y1="160" x2="865" y2="140"/><line x1="985" y1="250" x2="985" y2="230"/>
+      <line x1="990" y1="165" x2="990" y2="145"/><line x1="850" y1="285" x2="850" y2="265"/>
+    </g>
+    <circle cx="915" cy="122" r="16" fill="#d9625e"/><text x="915" y="128" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">5</text>
+    <text x="985" y="335" font-size="15" font-weight="700" fill="#ffb3b0" text-anchor="middle">ВОДОПАД</text>
+    <text x="985" y="352" font-size="12" fill="#e9c3c1" text-anchor="middle">логово за водопадом</text>
+    <text x="985" y="368" font-size="12" fill="#e9c3c1" text-anchor="middle">тотемы, кости</text>
+
+    <!-- ZONE 2: Ranger station -->
+    <circle cx="561" cy="175" r="80" fill="#b0a090" fill-opacity="0.16" stroke="#c8b8a4" stroke-width="2.5"/>
+    <rect x="538" y="158" width="46" height="32" fill="#6e5a40" stroke="#e8dcc0" stroke-width="2"/>
+    <path d="M 535 158 L 561 140 L 587 158" fill="none" stroke="#e8dcc0" stroke-width="2"/>
+    <circle cx="561" cy="95" r="16" fill="#c8b8a4"/><text x="561" y="101" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">2</text>
+    <text x="561" y="275" font-size="15" font-weight="700" fill="#e6dccd" text-anchor="middle">СТАНЦИЯ РЕЙНДЖЕРОВ</text>
+    <text x="561" y="292" font-size="12" fill="#d8cdbd" text-anchor="middle">домик рейнджеров</text>
+
+    <!-- ZONE 7: Radio tower + helipad (escape) -->
+    <circle cx="255" cy="175" r="95" fill="#4caf7a" fill-opacity="0.15" stroke="#5cc28b" stroke-width="2.5"/>
+    <path d="M 205 215 L 225 125 L 245 215 Z" fill="none" stroke="#e8dcc0" stroke-width="2.5"/>
+    <path d="M 212 185 L 238 185 M 217 160 L 233 160" stroke="#e8dcc0" stroke-width="2"/>
+    <line x1="225" y1="125" x2="225" y2="108" stroke="#ff6b5b" stroke-width="3"/>
+    <circle cx="225" cy="106" r="4" fill="#ff6b5b"/>
+    <rect x="248" y="198" width="22" height="16" fill="#6e5a40" stroke="#e8dcc0" stroke-width="1.5"/>
+    <circle cx="305" cy="160" r="26" fill="#2b3b31" stroke="#e8dcc0" stroke-width="2.5"/>
+    <text x="305" y="168" font-size="22" font-weight="700" fill="#e8dcc0" text-anchor="middle">H</text>
+    <circle cx="255" cy="80" r="16" fill="#5cc28b"/><text x="255" y="86" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">7</text>
+    <text x="255" y="290" font-size="15" font-weight="700" fill="#b9f0d0" text-anchor="middle">РАДИОБАШНЯ</text>
+    <text x="255" y="306" font-size="12" fill="#c6e6d3" text-anchor="middle">радио + питание → вертолёт</text>
+
+    <!-- ZONE 8: Second settlement (trailer park) -->
+    <circle cx="880" cy="565" r="100" fill="#7aa6d6" fill-opacity="0.14" stroke="#86b3e3" stroke-width="2.5"/>
+    <g fill="#8d9298" stroke="#e8dcc0" stroke-width="1.5">
+      <rect x="820" y="520" width="42" height="16" rx="6"/><rect x="880" y="510" width="42" height="16" rx="6"/>
+      <rect x="835" y="585" width="42" height="16" rx="6" transform="rotate(12 856 593)"/>
+      <rect x="900" y="570" width="42" height="16" rx="6" transform="rotate(-8 921 578)"/>
+    </g>
+    <rect x="930" y="535" width="22" height="12" rx="3" fill="#7a4a3a" stroke="#e8dcc0" stroke-width="1.2"/>
+    <circle cx="872" cy="562" r="9" fill="none" stroke="#e8dcc0" stroke-width="2"/>
+    <line x1="872" y1="571" x2="872" y2="580" stroke="#e8dcc0" stroke-width="2"/>
+    <circle cx="880" cy="465" r="16" fill="#86b3e3"/><text x="880" y="471" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">8</text>
+    <text x="880" y="688" font-size="15" font-weight="700" fill="#cfe2f7" text-anchor="middle">ТРЕЙЛЕРНЫЙ ПОСЁЛОК</text>
+    <text x="880" y="705" font-size="12" fill="#c3d6ea" text-anchor="middle">трейлеры · ржавые машины · водонапорка</text>
+
+    <!-- ZONE 1: Camp (start) -->
+    <circle cx="561" cy="590" r="80" fill="#e0b84a" fill-opacity="0.16" stroke="#e8c45a" stroke-width="2.5"/>
+    <g fill="#c9b08a" stroke="#efe2c3" stroke-width="1.5">
+      <path d="M 520 575 L 532 555 L 544 575 Z"/><path d="M 585 560 L 597 540 L 609 560 Z"/>
+      <path d="M 590 615 L 602 595 L 614 615 Z"/>
+    </g>
+    <circle cx="561" cy="592" r="6" fill="#ff8a3d"/>
+    <rect x="525" y="605" width="34" height="16" rx="3" fill="#8b8f96" stroke="#efe2c3" stroke-width="1.5" transform="rotate(-15 542 613)"/>
+    <text x="500" y="640" font-size="11" fill="#f3e2b0">разрушенный фургон</text>
+    <circle cx="561" cy="498" r="16" fill="#e8c45a"/><text x="561" y="504" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">1</text>
+    <text x="440" y="690" font-size="15" font-weight="700" fill="#f6dc8f" text-anchor="middle">КЕМПИНГ · СТАРТ</text>
+    <text x="440" y="707" font-size="12" fill="#eadbb0" text-anchor="middle">матч всегда начинается здесь</text>
+    <text x="440" y="723" font-size="12" fill="#eadbb0" text-anchor="middle">после катсцены</text>
+
+    <!-- ZONE 4: Village + church/cemetery (loot) -->
+    <circle cx="222" cy="470" r="135" fill="#7aa6d6" fill-opacity="0.14" stroke="#86b3e3" stroke-width="2.5"/>
+    <g fill="#6e5a40" stroke="#e8dcc0" stroke-width="1.5">
+      <rect x="175" y="500" width="30" height="24"/><rect x="235" y="510" width="30" height="24"/>
+      <rect x="190" y="555" width="28" height="22"/><rect x="250" y="560" width="34" height="20"/>
+    </g>
+    <circle cx="222" cy="535" r="6" fill="#1e3426" stroke="#e8dcc0" stroke-width="1.5"/>
+    <rect x="198" y="372" width="34" height="40" fill="#5a4a36" stroke="#e8dcc0" stroke-width="2"/>
+    <path d="M 215 352 L 215 372 M 207 360 L 223 360" stroke="#e8dcc0" stroke-width="2.5"/>
+    <g stroke="#c8c3b4" stroke-width="2">
+      <path d="M 140 380 v12 M 135 385 h10"/><path d="M 160 400 v12 M 155 405 h10"/>
+      <path d="M 140 415 v12 M 135 420 h10"/><path d="M 160 365 v12 M 155 370 h10"/>
+      <path d="M 120 395 v12 M 115 400 h10"/>
+    </g>
+    <circle cx="222" cy="335" r="16" fill="#86b3e3"/><text x="222" y="341" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">4</text>
+    <text x="222" y="635" font-size="15" font-weight="700" fill="#cfe2f7" text-anchor="middle">ЗАБРОШЕННАЯ ДЕРЕВНЯ</text>
+    <text x="222" y="652" font-size="12" fill="#c3d6ea" text-anchor="middle">дома, колодец · церковь и кладбище</text>
+
+    <!-- ZONE 6: Forester hut -->
+    <circle cx="362" cy="880" r="62" fill="#b0a090" fill-opacity="0.16" stroke="#c8b8a4" stroke-width="2.5"/>
+    <rect x="345" y="868" width="34" height="26" fill="#6e5a40" stroke="#e8dcc0" stroke-width="2"/>
+    <path d="M 342 868 L 362 852 L 382 868" fill="none" stroke="#e8dcc0" stroke-width="2"/>
+    <circle cx="362" cy="830" r="16" fill="#c8b8a4"/><text x="362" y="836" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">6</text>
+    <text x="300" y="966" font-size="15" font-weight="700" fill="#e6dccd" text-anchor="middle">ХИЖИНА ЛЕСНИКА</text>
+    <text x="300" y="983" font-size="12" fill="#d8cdbd" text-anchor="middle">подвал · чердак</text>
+
+    <!-- ZONE 3: Sawmill + escape car -->
+    <circle cx="855" cy="850" r="95" fill="#4caf7a" fill-opacity="0.15" stroke="#5cc28b" stroke-width="2.5"/>
+    <rect x="820" y="820" width="60" height="34" fill="#5a4a36" stroke="#e8dcc0" stroke-width="2"/>
+    <g fill="#9a7a52" stroke="#e6cf9e" stroke-width="1">
+      <rect x="890" y="800" width="40" height="7" rx="3"/><rect x="890" y="810" width="40" height="7" rx="3"/>
+      <rect x="895" y="790" width="30" height="7" rx="3"/>
+    </g>
+    <rect x="1018" y="884" width="34" height="18" rx="4" fill="#3f8f5f" stroke="#e8dcc0" stroke-width="2"/>
+    <text x="1035" y="925" font-size="11" fill="#b9f0d0" text-anchor="middle">машина</text>
+    <rect x="1108" y="880" width="14" height="50" fill="#e8c45a"/>
+    <text x="1100" y="955" font-size="11" fill="#f6dc8f" text-anchor="end">выезд →</text>
+    <circle cx="855" cy="742" r="16" fill="#5cc28b"/><text x="855" y="748" font-size="16" font-weight="700" fill="#0e1712" text-anchor="middle">3</text>
+    <text x="855" y="975" font-size="15" font-weight="700" fill="#b9f0d0" text-anchor="middle">ЛЕСОПИЛКА</text>
+    <text x="855" y="992" font-size="12" fill="#c6e6d3" text-anchor="middle">брёвна, ангар · машина у выезда</text>
+
+    <!-- Compass and scale -->
+    <g transform="translate(110,1000)">
+      <circle cx="0" cy="0" r="26" fill="#0e1712" stroke="#cdb88c" stroke-width="2"/>
+      <path d="M 0 -20 L 7 4 L 0 0 L -7 4 Z" fill="#e8c45a"/>
+      <text x="0" y="20" font-size="12" fill="#cdb88c" text-anchor="middle">С</text>
+    </g>
+    <g transform="translate(700,1078)">
+      <rect x="0" y="0" width="125" height="8" fill="#e8dcc0"/>
+      <rect x="125" y="0" width="125" height="8" fill="#0e1712" stroke="#e8dcc0" stroke-width="1"/>
+      <text x="0" y="24" font-size="11" fill="#e8dcc0">0</text>
+      <text x="118" y="24" font-size="11" fill="#e8dcc0">250</text>
+      <text x="240" y="24" font-size="11" fill="#e8dcc0">500 стадов</text>
+    </g>
+
+    <rect x="0" y="0" width="1122" height="1122" fill="none" stroke="#cdb88c" stroke-width="2"/>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(1165,80)" font-size="13" fill="#e8e4d8">
+    <text x="0" y="0" font-size="17" font-weight="700">Обозначения</text>
+
+    <circle cx="10" cy="30" r="9" fill="#e8c45a"/><text x="28" y="35">Старт выживших</text>
+    <circle cx="10" cy="56" r="9" fill="#5cc28b"/><text x="28" y="61">Побег (радиобашня, машина)</text>
+    <circle cx="10" cy="82" r="9" fill="#d9625e"/><text x="28" y="87">Территория Бигфута</text>
+    <circle cx="10" cy="108" r="9" fill="#86b3e3"/><text x="28" y="113">Много находок</text>
+    <circle cx="10" cy="134" r="9" fill="#c8b8a4"/><text x="28" y="139">Промежуточная точка</text>
+
+    <line x1="0" y1="164" x2="22" y2="164" stroke="#7a5c3c" stroke-width="8"/><text x="28" y="169">Дорога (машина)</text>
+    <line x1="0" y1="190" x2="22" y2="190" stroke="#cdb88c" stroke-width="3" stroke-dasharray="6 5"/><text x="28" y="195">Тропа</text>
+    <line x1="0" y1="216" x2="22" y2="216" stroke="#2f6fae" stroke-width="8"/><text x="28" y="221">Река</text>
+    <rect x="2" y="235" width="18" height="10" fill="#9a7a52" stroke="#e6cf9e"/><text x="28" y="247">Мост / брод</text>
+
+    <text x="0" y="290" font-size="17" font-weight="700">Время пешком</text>
+    <text x="0" y="314" fill="#c9c4b4">шаг игрока 16 стадов/с</text>
+    <text x="0" y="340">Старт → станция      ≈ 55 с</text>
+    <text x="0" y="362">Старт → радиобашня ≈ 65 с</text>
+    <text x="0" y="384">Старт → лесопилка   ≈ 55 с</text>
+    <text x="0" y="406">Старт → посёлок      ≈ 50 с</text>
+    <text x="0" y="428">Старт → деревня      ≈ 45 с</text>
+    <text x="0" y="450">Старт → хижина        ≈ 40 с</text>
+    <text x="0" y="472">Старт → логово        ≈ 60 с</text>
+    <text x="0" y="494">Угол → угол              ≈ 3 мин</text>
+
+    <text x="0" y="544" font-size="17" font-weight="700">Зоны</text>
+    <text x="0" y="568">1 Кемпинг (старт)</text>
+    <text x="0" y="590">2 Станция рейнджеров</text>
+    <text x="0" y="612">3 Лесопилка + машина</text>
+    <text x="0" y="634">4 Деревня + церковь</text>
+    <text x="0" y="656">5 Водопад + логово</text>
+    <text x="0" y="678">6 Хижина лесника</text>
+    <text x="0" y="700">7 Радиобашня + вертолёт</text>
+    <text x="0" y="722">8 Трейлерный посёлок</text>
+
+    <text x="0" y="772" font-size="17" font-weight="700">Начало матча</text>
+    <text x="0" y="796" fill="#c9c4b4">Всегда в центре (зона 1),</text>
+    <text x="0" y="816" fill="#c9c4b4">сразу после катсцены</text>
+    <text x="0" y="836" fill="#c9c4b4">с разрушенным фургоном.</text>
+    <text x="0" y="866" fill="#c9c4b4">Где лежат детали и предметы,</text>
+    <text x="0" y="886" fill="#c9c4b4">пока не решено.</text>
+  </g>
+</svg>
