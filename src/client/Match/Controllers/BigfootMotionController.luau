@@ -182,6 +182,9 @@ local function setup(character: Model)
 	humanoid.AutoRotate = false
 	-- No jump animation yet; Bigfoot stays on the ground.
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	-- The river is only waist deep for Bigfoot: it wades instead of swimming (the swim
+	-- system skips Bigfoot too).
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
 
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "BodyYaw"
