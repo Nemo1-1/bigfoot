@@ -157,15 +157,25 @@ def solve_leg(T, side, L, Rh, root_off, ankle, foot_r, yaw_local):
     T[side + "Foot"] = R2.inv() * foot_r
 
 
-def arms(T, sw, swl, jl, amp):
-    T["RightShoulder"] = angles(0, r(4 * sw * amp / 16), r(-1.5 * jl))
-    T["LeftShoulder"] = angles(0, r(4 * sw * amp / 16), r(1.5 * jl))
-    T["RightArm"] = angles(r(6 + amp * sw), 0, 0) * angles(0, 0, r(-24))
-    T["LeftArm"] = angles(r(6 - amp * sw), 0, 0) * angles(0, 0, r(24))
-    T["RightForeArm"] = angles(r(38 + amp * 0.6 * swl + 6 * jl), 0, 0)
-    T["LeftForeArm"] = angles(r(38 - amp * 0.6 * swl + 6 * jl), 0, 0)
-    T["RightHand"] = angles(r(amp * 0.5 * swl), 0, 0)
-    T["LeftHand"] = angles(r(-amp * 0.5 * swl), 0, 0)
+ARM_HANG = -40  # arms lowered from the rest A-pose so they hang along the body
+ARM_FWD = 2  # slight forward set of the hanging arms
+
+
+def arms(T, u, amp, sgn=1, jl=0.0, jh=0.0):
+    # Heavy hanging arms: upper arm swings, forearm and hand follow later and later,
+    # so the hands dangle and drag behind the motion instead of moving as one flat piece.
+    sw = -math.cos(TAU * (u - 0.08)) * sgn
+    swl = -math.cos(TAU * (u - 0.18)) * sgn
+    swh = -math.cos(TAU * (u - 0.28)) * sgn
+    a = amp / 18
+    T["RightShoulder"] = angles(r(-3), r(5 * sw * a), r(-3 - 1.5 * jl))
+    T["LeftShoulder"] = angles(r(-3), r(5 * sw * a), r(3 + 1.5 * jl))
+    T["RightArm"] = angles(r(ARM_FWD + amp * sw), r(-4 * sw * a), 0) * angles(0, 0, r(ARM_HANG))
+    T["LeftArm"] = angles(r(ARM_FWD - amp * sw), r(-4 * sw * a), 0) * angles(0, 0, r(-ARM_HANG))
+    T["RightForeArm"] = angles(r(8 + 9 * a * swl + 5 * jl), 0, 0)
+    T["LeftForeArm"] = angles(r(8 - 9 * a * swl + 5 * jl), 0, 0)
+    T["RightHand"] = angles(r(-10 + 11 * a * swh + 6 * jh), 0, 0)
+    T["LeftHand"] = angles(r(-10 - 11 * a * swh + 6 * jh), 0, 0)
 
 
 def jolt(u, lag):
@@ -173,7 +183,10 @@ def jolt(u, lag):
     return math.exp(-(((x - 0.06) / 0.05) ** 2))
 
 
-def gait(direction, S, D, LIFT, BOB, SPREAD):
+CROUCH = 0.55  # walking keeps the hips this much lower than standing: room for long strides
+
+
+def gait(direction, S, D, LIFT, BOB, SPREAD, AMP):
     f, sd = -direction.z, direction.x
     cP, cPiv, pP, pPiv = 0.0, None, 0.0, None
     if f > 0.3:
@@ -185,10 +198,12 @@ def gait(direction, S, D, LIFT, BOB, SPREAD):
     def sample(u):
         T = {}
         c = math.cos(TAU * u)
-        dy = -0.3 - BOB * (0.5 + 0.5 * math.cos(TAU * 2 * (u - 0.1)))
-        root_off = V(0.05 * math.sin(TAU * u), dy, 0)
+        dy = -CROUCH - BOB * (0.5 + 0.5 * math.cos(TAU * 2 * (u - 0.1)))
+        # Weight shifts over the stance foot; hips twist with the stepping leg and drop on
+        # the free side.
+        root_off = V(0.12 * math.sin(TAU * u), dy, 0)
         T["Root"] = translate(root_off)
-        Rh = angles(0, r(4 * c * f), 0) * angles(0, 0, r(2.5 * math.sin(TAU * u)))
+        Rh = angles(0, r(6 * c * f), 0) * angles(0, 0, r(3.5 * math.sin(TAU * u)))
         T["Hips"] = Rh
         for side, L in legs.items():
             lu = u if side == "Right" else (u + 0.5) % 1
@@ -211,14 +226,25 @@ def gait(direction, S, D, LIFT, BOB, SPREAD):
                 _, foot_r = foot_pose(L, A0, 0, p, None)
                 ankle = lerp(a0, a1, e) + V(0, LIFT * math.sin(math.pi * s ** 0.8), 0)
             solve_leg(T, side, L, Rh, root_off, ankle, foot_r, 0)
-        j, jl = jolt(u, 0), jolt(u, 0.05)
-        T["Spine"] = Rh.inv() * angles(r(-8 * max(f, 0.4) - 2.5 * j), r(-2 * c * f), r(-3 * sd))
-        T["Spine1"] = angles(r(-3), r(-1.5 * c * f), 0)
-        T["Spine2"] = angles(r(-2 - 1.5 * jl), r(-1.5 * c * f), 0)
-        T["Neck"] = angles(r(12 + 1.5 * j), r(5 * c * f), 0)
-        T["Head"] = angles(r(1 - 3 * jl), 0, r(2 * sd))
+        # Hunched torso; shoulders counter-twist against the hips, each spine bone a little
+        # later than the one below, so the twist rolls up the back like a wave.
+        j, jl, jh = jolt(u, 0), jolt(u, 0.05), jolt(u, 0.1)
+
+        def wave(lag):
+            return math.cos(TAU * (u - lag)), math.sin(TAU * (u - lag))
+
+        c0, s0 = wave(0.04)
+        c1, s1 = wave(0.08)
+        c2, s2 = wave(0.12)
+        c3, s3 = wave(0.16)
+        T["Spine"] = Rh.inv() * angles(r(-11 * max(f, 0.4) - 3 * j), r(-3 * c0 * f), r(-3 * sd - 1.5 * s0))
+        T["Spine1"] = angles(r(-5), r(-2.5 * c1 * f), r(-1.2 * s1))
+        T["Spine2"] = angles(r(-4 - 2 * jl), r(-4 * c2 * f), r(-1.5 * s2))
+        # Neck and head keep the gaze steady but nod with the impacts, a beat late.
+        T["Neck"] = angles(r(17 + 2 * j), r(6 * c3 * f), r(1.5 * s3))
+        T["Head"] = angles(r(2 - 4 * jh), r(3 * math.cos(TAU * (u - 0.2)) * f), r(2 * sd))
         sgn = 1 if f >= -0.3 else -1
-        arms(T, -math.cos(TAU * (u - 0.06)) * sgn, -math.cos(TAU * (u - 0.14)) * sgn, jl, 16 * abs(f) + 5 * abs(sd))
+        arms(T, u, AMP, sgn, jl, jh)
         return T
 
     return sample
@@ -234,12 +260,12 @@ def idle(u):
     for side, L in legs.items():
         ankle, R = foot_pose(L, V(L["A"].x, 0, L["A"].z), 0, 0, None)
         solve_leg(T, side, L, Rh, root_off, ankle, R, 0)
-    T["Spine"] = Rh.inv() * angles(r(-8), 0, 0)
-    T["Spine1"] = angles(r(-3 + 0.8 * b), 0, 0)
-    T["Spine2"] = angles(r(-2 + 1.6 * b), 0, 0)
-    T["Neck"] = angles(r(12 - 1.2 * b), r(3 * math.sin(TAU * u * 2 + 0.4)), 0)
-    T["Head"] = angles(r(1), r(2 * math.sin(TAU * u * 2 + 0.9)), 0)
-    arms(T, 0.12 * math.sin(TAU * u + 0.5), 0.12 * math.sin(TAU * u + 1.0), 0, 16)
+    T["Spine"] = Rh.inv() * angles(r(-10), 0, 0)
+    T["Spine1"] = angles(r(-4 + 0.8 * b), 0, 0)
+    T["Spine2"] = angles(r(-3 + 1.6 * b), 0, 0)
+    T["Neck"] = angles(r(15 - 1.2 * b), r(3 * math.sin(TAU * u * 2 + 0.4)), 0)
+    T["Head"] = angles(r(2), r(2 * math.sin(TAU * u * 2 + 0.9)), 0)
+    arms(T, u, 2.5)
     T["RightShoulder"] = T["RightShoulder"] * angles(0, 0, r(1.5 * b))
     T["LeftShoulder"] = T["LeftShoulder"] * angles(0, 0, r(-1.5 * b))
     return T
@@ -271,12 +297,12 @@ def turn(sign):
             ankle, R = foot_pose(L, P, y, 0, None, 1.0 * math.sin(math.pi * s))
             solve_leg(T, side, L, Rh, root_off, ankle, R, y)
         k = math.sin(math.pi * min(max(t / TURN_TIME, 0.0), 1.0))
-        T["Spine"] = Rh.inv() * angles(r(-8), sign * r(8) * k, 0)
-        T["Spine1"] = angles(r(-3), sign * r(4) * k, 0)
-        T["Spine2"] = angles(r(-2), sign * r(4) * k, 0)
-        T["Neck"] = angles(r(12), sign * r(6) * k, 0)
-        T["Head"] = angles(r(1), sign * r(6) * k, 0)
-        arms(T, 0.3 * k * sign, 0.3 * k * sign, 0, 16)
+        T["Spine"] = Rh.inv() * angles(r(-10), sign * r(8) * k, 0)
+        T["Spine1"] = angles(r(-4), sign * r(4) * k, 0)
+        T["Spine2"] = angles(r(-3), sign * r(4) * k, 0)
+        T["Neck"] = angles(r(15), sign * r(6) * k, 0)
+        T["Head"] = angles(r(2), sign * r(6) * k, 0)
+        arms(T, u, 5 * k)
         return T
 
     return sample
@@ -345,12 +371,18 @@ def build(name, sampler, duration, samples, loop, priority):
     return "".join(out)
 
 
+# All walk cycles share one length so their steps stay in phase while blending.
+# Ground speed of a walk = S / (D * CYCLE); the game scales playback to the real speed.
 CYCLE = 1.0
-specs = [
-    ("Bigfoot_WalkForward", gait(V(0, 0, -1), 5.2, 0.55, 2.0, 0.5, 0), CYCLE, 40, True, 1),
-    ("Bigfoot_WalkBackward", gait(V(0, 0, 1), 3.4, 0.58, 1.5, 0.35, 0), CYCLE, 40, True, 1),
-    ("Bigfoot_WalkRight", gait(V(1, 0, 0), 2.0, 0.5, 1.3, 0.3, 0.35), CYCLE, 40, True, 1),
-    ("Bigfoot_WalkLeft", gait(V(-1, 0, 0), 2.0, 0.5, 1.3, 0.3, 0.35), CYCLE, 40, True, 1),
+WALKS = [
+    # name, direction, stride S, stance share D, foot lift, body bob, stance spread, arm swing
+    ("Bigfoot_WalkForward", V(0, 0, -1), 6.2, 0.5, 1.8, 0.45, 0, 22),
+    ("Bigfoot_WalkBackward", V(0, 0, 1), 3.8, 0.55, 1.4, 0.3, 0, 14),
+    ("Bigfoot_WalkRight", V(1, 0, 0), 2.2, 0.5, 1.2, 0.25, 0.4, 8),
+    ("Bigfoot_WalkLeft", V(-1, 0, 0), 2.2, 0.5, 1.2, 0.25, 0.4, 8),
+]
+specs = [(n, gait(d, S, D, lift, bob, spread, amp), CYCLE, 40, True, 1) for n, d, S, D, lift, bob, spread, amp in WALKS]
+specs += [
     ("Bigfoot_Idle", idle, 3.0, 60, True, 0),
     ("Bigfoot_TurnLeft", turn(1), TURN_TIME, 30, False, 2),
     ("Bigfoot_TurnRight", turn(-1), TURN_TIME, 30, False, 2),
@@ -363,8 +395,6 @@ for name, sampler, dur, n, loop, prio in specs:
     with open(os.path.join(OUT, name + ".rbxmx"), "w", encoding="utf-8") as fh:
         fh.write(xml)
     report.append("%s reach=%.3f bytes=%d" % (name, stats["maxReach"], len(xml)))
-
-# Cross-check against Studio: pose of RightUpLeg in WalkForward at u = 5/40.
-chk = to_local("RightUpLeg", gait(V(0, 0, -1), 5.2, 0.55, 2.0, 0.5, 0)(5 / 40)["RightUpLeg"])
-report.append("CHECK RightUpLeg@5 R00=%.5f R01=%.5f R12=%.5f" % (chk.R[0][0], chk.R[0][1], chk.R[1][2]))
+for n, _, S, D, *_ in WALKS:
+    report.append("%s GroundSpeed=%.3f" % (n, S / (D * CYCLE)))
 print("RESULT " + " | ".join(report))

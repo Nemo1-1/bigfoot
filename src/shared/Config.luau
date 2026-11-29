@@ -56,6 +56,8 @@ return table.freeze({
 			8723460505, -- Ne_MOoon
 		}),
 		SHOW_HITBOXES = false, -- draw hitboxes as translucent boxes
+		-- Bigfoot camera starts in third person (V switches to first person, hold Alt to orbit).
+		BIGFOOT_THIRD_PERSON = true,
 		-- Let players join the Match place directly (Team Test, direct links) without a
 		-- lobby admission ticket. MatchServer only admits lobby room members otherwise.
 		ALLOW_DIRECT_JOIN = true,

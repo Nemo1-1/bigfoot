@@ -30,6 +30,7 @@ local BLEND_RATE = 9 -- 1/s, smoothing for animation weights
 local SPEED_RATE = 6 -- 1/s, smoothing for WalkSpeed changes by direction
 local MOVE_FULL_FRACTION = 0.3 -- at this share of WALK_SPEED the walk fully replaces idle
 local MIN_WEIGHT = 0.001
+local FREE_LOOK_ATTRIBUTE = "BigfootFreeLook" -- on LocalPlayer, set by BigfootCameraController
 
 local BigfootMotionController = {}
 
@@ -79,6 +80,7 @@ local function loadTrack(animator: Animator, saves: Instance, name: string): Ani
 		-- Not published yet: temporary id, works only in Studio playtests.
 		animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
 	end
+	animation.Name = name -- footstep sync looks tracks up by name in Studio
 	return animator:LoadAnimation(animation)
 end
 
@@ -88,10 +90,13 @@ local function step(rig: Rig, dt: number)
 	local cameraYaw = yawOf(camera.CFrame.LookVector)
 	local moveInput = humanoid.MoveDirection
 	local moving = moveInput.Magnitude > 0.1
+	-- Free look (set by BigfootCameraController while Alt is held): the body keeps its yaw,
+	-- so the camera can orbit around Bigfoot and watch it walk from any side.
+	local freeLook = Players.LocalPlayer:GetAttribute(FREE_LOOK_ATTRIBUTE) == true
 
 	-- Body yaw -----------------------------------------------------------------------------
 	local turn = rig.turn
-	if turn and moving then
+	if turn and (moving or freeLook) then
 		turn.track:Stop(0.2)
 		rig.turn = nil
 		turn = nil
@@ -104,9 +109,9 @@ local function step(rig: Rig, dt: number)
 		if done then
 			rig.turn = nil
 		end
-	elseif moving then
+	elseif moving and not freeLook then
 		rig.bodyYaw += angleDiff(cameraYaw, rig.bodyYaw) * (1 - math.exp(-BODY_FOLLOW_RATE * dt))
-	else
+	elseif not freeLook then
 		local delta = angleDiff(cameraYaw, rig.bodyYaw)
 		if math.abs(delta) > math.rad(TURN_TRIGGER_DEG) then
 			local sign = if delta > 0 then 1 else -1

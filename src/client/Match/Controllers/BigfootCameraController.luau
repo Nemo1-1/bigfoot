@@ -1,28 +1,49 @@
 --!strict
--- First-person camera for the local Bigfoot.
--- The camera sits at the eyes, a little in front of the face, so the head and fur never
--- block the view; it follows the animated Head bone, so steps give a natural bob.
--- On top of that: smoothed position, a lean (roll) into turns and strafes, and a small
--- side-to-side roll synced to the steps. Look input: mouse, right thumbstick, touch drag.
+-- Camera for the local Bigfoot, two modes (V switches):
+--  * First person: the camera sits at the eyes, a little in front of the face, so the head
+--    and fur never block the view; it follows the animated Head bone, so steps give a
+--    natural bob, plus a lean (roll) into turns and strafes and a small sway with the steps.
+--  * Third person: an orbit camera behind Bigfoot that doesn't clip through walls; mouse
+--    wheel zooms. Hold Alt for free look: the body keeps its yaw (BigfootMotionController
+--    reads the attribute) so you can orbit around and watch the animations from any side.
+-- The starting mode comes from Config.Test.BIGFOOT_THIRD_PERSON.
+-- Look input: mouse, right thumbstick, touch drag.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+
 local RENDER_STEP_NAME = "BigfootCamera"
-local EYE_FORWARD = 1.9 -- studs ahead of the head bone: past the snout and brow ridge, so the face stays behind
-local EYE_UP = 0.3 -- the eyes sit slightly above the head bone
+local FREE_LOOK_ATTRIBUTE = "BigfootFreeLook" -- on LocalPlayer, read by BigfootMotionController
+local TOGGLE_KEY = Enum.KeyCode.V
+local FREE_LOOK_KEY = Enum.KeyCode.LeftAlt
+
 local FIELD_OF_VIEW = 75
 local PITCH_LIMIT = math.rad(80)
 local MOUSE_SENSITIVITY = 0.0035 -- rad per pixel, multiplied by the Roblox sensitivity setting
 local GAMEPAD_SPEED = math.rad(220) -- rad/s at full stick
 local TOUCH_SENSITIVITY = 0.006
+
+-- First person
+local EYE_FORWARD = 1.9 -- studs ahead of the head bone: past the snout and brow ridge, so the face stays behind
+local EYE_UP = 0.3 -- the eyes sit slightly above the head bone
 local POSITION_RATE = 18 -- 1/s, follow speed for the eye position (smooths bone jitter)
 local TURN_LEAN = 0.012 -- roll per rad/s of body turn speed
 local STRAFE_LEAN = math.rad(1.2) -- roll at full sideways speed
 local STEP_ROLL = math.rad(0.6) -- roll from the head swaying between steps
 local LEAN_RATE = 6 -- 1/s
 local MAX_LEAN = math.rad(4)
+
+-- Third person
+local ORBIT_HEIGHT = 4.5 -- pivot above HumanoidRootPart (chest height on a 14-stud Bigfoot)
+local ORBIT_DISTANCE = 24
+local ORBIT_MIN, ORBIT_MAX = 10, 45
+local ZOOM_STEP = 3
+local WALL_MARGIN = 0.8 -- keep the camera this far in front of whatever it hits
+local DISTANCE_RATE = 12 -- 1/s, how fast the camera returns after a wall stops blocking it
 
 local BigfootCameraController = {}
 
@@ -32,6 +53,10 @@ local lastBodyYaw: number? = nil
 local gamepadLook = Vector2.zero
 local touchLook = Vector2.zero
 local active = false
+local thirdPerson = Config.Test.BIGFOOT_THIRD_PERSON
+local orbitDistance = ORBIT_DISTANCE
+local shownDistance = ORBIT_DISTANCE
+local eyes: BasePart? = nil
 
 local function approachFactor(rate: number, dt: number): number
 	return 1 - math.exp(-rate * dt)
@@ -46,6 +71,17 @@ local function findBone(character: Model, name: string): Bone?
 	return nil
 end
 
+local function setFreeLook(on: boolean)
+	Players.LocalPlayer:SetAttribute(FREE_LOOK_ATTRIBUTE, on)
+end
+
+local function applyEyes()
+	-- In first person the camera sits right in front of the eyeballs: hide just them.
+	if eyes then
+		eyes.LocalTransparencyModifier = if thirdPerson then 0 else 1
+	end
+end
+
 local function stop()
 	if not active then
 		return
@@ -55,8 +91,61 @@ local function stop()
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	setFreeLook(false)
 	eyeLocal = nil
 	lastBodyYaw = nil
+	eyes = nil
+end
+
+local function firstPersonCFrame(root: BasePart, head: Bone, dt: number): CFrame
+	-- Smooth only the head's motion relative to the body: smoothing the world position
+	-- would make the camera trail behind a walking Bigfoot and sink into its head.
+	local rootFrame = root.CFrame
+	local bodyFrame = rootFrame.Rotation
+	local headPos = head.TransformedWorldCFrame.Position
+	local target = rootFrame:PointToObjectSpace(headPos) + Vector3.new(0, EYE_UP, -EYE_FORWARD)
+	local eye = eyeLocal
+	eyeLocal = if eye then eye:Lerp(target, approachFactor(POSITION_RATE, dt)) else target
+	local eyePosition = rootFrame * (eyeLocal :: Vector3)
+
+	local _, bodyYaw = rootFrame:ToOrientation()
+	local turnSpeed = 0
+	if lastBodyYaw and dt > 0 then
+		turnSpeed = ((bodyYaw - lastBodyYaw + math.pi) % (2 * math.pi) - math.pi) / dt
+	end
+	lastBodyYaw = bodyYaw
+	local localVelocity = bodyFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+	local headSway = bodyFrame:VectorToObjectSpace(headPos - root.Position).X
+	local targetRoll = -turnSpeed * TURN_LEAN
+		- (localVelocity.X / 16) * STRAFE_LEAN
+		- headSway * STEP_ROLL
+	targetRoll = math.clamp(targetRoll, -MAX_LEAN, MAX_LEAN)
+	roll += (targetRoll - roll) * approachFactor(LEAN_RATE, dt)
+
+	return CFrame.new(eyePosition)
+		* CFrame.Angles(0, yaw, 0)
+		* CFrame.Angles(pitch, 0, 0)
+		* CFrame.Angles(0, 0, roll)
+end
+
+local function thirdPersonCFrame(character: Model, root: BasePart, dt: number): CFrame
+	local pivot = root.Position + Vector3.new(0, ORBIT_HEIGHT, 0)
+	local rotation = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+	local back = rotation.LookVector * -1
+	-- Don't let walls and trees get between the camera and Bigfoot.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(pivot, back * orbitDistance, params)
+	local allowed = if hit
+		then math.max((hit.Position - pivot).Magnitude - WALL_MARGIN, 1)
+		else orbitDistance
+	-- Snap in when blocked, ease back out when free.
+	shownDistance = if allowed < shownDistance
+		then allowed
+		else shownDistance + (allowed - shownDistance) * approachFactor(DISTANCE_RATE, dt)
+	roll = 0
+	return CFrame.new(pivot + back * shownDistance) * rotation
 end
 
 local function setup(character: Model)
@@ -70,17 +159,16 @@ local function setup(character: Model)
 		warn("[BigfootCamera] no Head bone")
 		return
 	end
-	-- Hide only the eyeballs: the camera sits right in front of them.
-	local eyes = character:FindFirstChild("Bigfoot_Eyes")
-	if eyes and eyes:IsA("BasePart") then
-		eyes.LocalTransparencyModifier = 1
-	end
+	local found = character:FindFirstChild("Bigfoot_Eyes")
+	eyes = if found and found:IsA("BasePart") then found else nil
+	applyEyes()
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = FIELD_OF_VIEW
 	local _, startYaw = root.CFrame:ToOrientation()
-	yaw, pitch, roll = startYaw, 0, 0
+	yaw, pitch, roll = startYaw, math.rad(-10), 0
+	shownDistance = orbitDistance
 	active = true
 
 	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -90,7 +178,6 @@ local function setup(character: Model)
 		end
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 
-		-- Look input --------------------------------------------------------------------
 		local sensitivity = UserSettings():GetService("UserGameSettings").MouseSensitivity
 		local mouse = UserInputService:GetMouseDelta()
 		yaw -= mouse.X * MOUSE_SENSITIVITY * sensitivity
@@ -102,40 +189,30 @@ local function setup(character: Model)
 		touchLook = Vector2.zero
 		pitch = math.clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT)
 
-		-- Eye position from the animated head bone, ahead of the face --------------------
-		-- Smooth only the head's motion relative to the body: smoothing the world position
-		-- would make the camera trail behind a walking Bigfoot and sink into its head.
-		local rootFrame = root.CFrame
-		local bodyFrame = rootFrame.Rotation
-		local headPos = head.TransformedWorldCFrame.Position
-		local target = rootFrame:PointToObjectSpace(headPos) + Vector3.new(0, EYE_UP, -EYE_FORWARD)
-		local eye = eyeLocal
-		eyeLocal = if eye then eye:Lerp(target, approachFactor(POSITION_RATE, dt)) else target
-		local eyePosition = rootFrame * (eyeLocal :: Vector3)
-
-		-- Lean into turns and strafes, plus a small sway with the steps ------------------
-		local _, bodyYaw = root.CFrame:ToOrientation()
-		local turnSpeed = 0
-		if lastBodyYaw and dt > 0 then
-			turnSpeed = ((bodyYaw - lastBodyYaw + math.pi) % (2 * math.pi) - math.pi) / dt
-		end
-		lastBodyYaw = bodyYaw
-		local localVelocity = bodyFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
-		local headSway = bodyFrame:VectorToObjectSpace(headPos - root.Position).X
-		local targetRoll = -turnSpeed * TURN_LEAN
-			- (localVelocity.X / 16) * STRAFE_LEAN
-			- headSway * STEP_ROLL
-		targetRoll = math.clamp(targetRoll, -MAX_LEAN, MAX_LEAN)
-		roll += (targetRoll - roll) * approachFactor(LEAN_RATE, dt)
-
-		camera.CFrame = CFrame.new(eyePosition)
-			* CFrame.Angles(0, yaw, 0)
-			* CFrame.Angles(pitch, 0, 0)
-			* CFrame.Angles(0, 0, roll)
+		camera.CFrame = if thirdPerson
+			then thirdPersonCFrame(character, root, dt)
+			else firstPersonCFrame(root, head :: Bone, dt)
 	end)
 end
 
 function BigfootCameraController.start()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not active or processed then
+			return
+		end
+		if input.KeyCode == TOGGLE_KEY then
+			thirdPerson = not thirdPerson
+			eyeLocal = nil
+			applyEyes()
+		elseif input.KeyCode == FREE_LOOK_KEY then
+			setFreeLook(true)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == FREE_LOOK_KEY then
+			setFreeLook(false)
+		end
+	end)
 	UserInputService.InputChanged:Connect(function(input, processed)
 		if not active then
 			return
@@ -143,6 +220,13 @@ function BigfootCameraController.start()
 		if input.KeyCode == Enum.KeyCode.Thumbstick2 then
 			local v = Vector2.new(input.Position.X, input.Position.Y)
 			gamepadLook = if v.Magnitude > 0.15 then v else Vector2.zero
+		elseif
+			input.UserInputType == Enum.UserInputType.MouseWheel
+			and not processed
+			and thirdPerson
+		then
+			orbitDistance =
+				math.clamp(orbitDistance - input.Position.Z * ZOOM_STEP, ORBIT_MIN, ORBIT_MAX)
 		elseif input.UserInputType == Enum.UserInputType.Touch and not processed then
 			-- Right half of the screen looks around; the left half is the move thumbstick.
 			if input.Position.X > workspace.CurrentCamera.ViewportSize.X / 2 then
