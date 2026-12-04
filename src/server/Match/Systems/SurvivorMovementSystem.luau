@@ -7,6 +7,7 @@
 -- Replicated on the character (attributes):
 --   Stamina (number), MoveMode ("Walk" | "Run" | "Crouch"), Exhausted (bool),
 --   DashReadyAt / DiveReadyAt / VaultReadyAt (server time, workspace:GetServerTimeNow()).
+-- Read from the character: Carrying (set by the inventory system; blocks dash and dive).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,6 +53,12 @@ local function grounded(state: State): boolean
 	return state.humanoid.FloorMaterial ~= Enum.Material.Air
 end
 
+-- "Carrying" is set on the character by the inventory system while a large part is held.
+local function isCarrying(character: Model): boolean
+	local value = character:GetAttribute("Carrying")
+	return value ~= nil and value ~= false
+end
+
 local function spend(state: State, amount: number)
 	state.stamina = math.max(state.stamina - amount, 0)
 	state.lastSpend = os.clock()
@@ -92,6 +99,11 @@ local function tryAction(state: State, action: string): boolean
 		return false
 	end
 	if action == "Dive" and state.character:GetAttribute("MoveMode") ~= "Run" then
+		return false
+	end
+	-- A large escape part in the hands (set by the inventory system) rules out dash and dive;
+	-- walking, running and vaulting stay allowed.
+	if (action == "Dash" or action == "Dive") and isCarrying(state.character) then
 		return false
 	end
 	if action ~= "Vault" and not grounded(state) then

@@ -5,7 +5,7 @@
 --   * locomotion: idle / walk (+ side steps) / run / crouch, blended every frame by real
 --     speed, direction and the server's MoveMode, playback scaled to the ground speed;
 --   * states: jump, fall, three landing strengths and a roll on hard landings, climbing;
---   * actions: dash (Q), dive while running (E), vault over low obstacles (Space);
+--   * actions: dash (Q), dive while running (X), vault over low obstacles (Space);
 --   * procedural layer: the body leans into acceleration and turns, the head follows the
 --     camera (local only, Motor6D.C0 does not replicate).
 -- The server (SurvivorMovementSystem) owns stamina, speed and cooldowns; this side predicts
@@ -118,6 +118,12 @@ local function ready(action: string, cost: number): boolean
 	return workspace:GetServerTimeNow() >= readyAt and attribute("Stamina", S.MAX_STAMINA) >= cost
 end
 
+-- A large escape part in the hands (the inventory system sets "Carrying") blocks dash and dive.
+local function carrying(): boolean
+	local value = attribute("Carrying", false)
+	return value ~= nil and value ~= false
+end
+
 local function grounded(current: Rig): boolean
 	return current.humanoid.FloorMaterial ~= Enum.Material.Air
 end
@@ -168,7 +174,7 @@ local function dash()
 	if not current or os.clock() < current.busyUntil or not grounded(current) then
 		return
 	end
-	if crouch or not ready("Dash", S.DASH_COST) then
+	if crouch or carrying() or not ready("Dash", S.DASH_COST) then
 		return
 	end
 	local root = current.root
@@ -191,7 +197,7 @@ local function dive()
 	if not current or os.clock() < current.busyUntil or not grounded(current) then
 		return
 	end
-	if attribute("MoveMode", "Walk") ~= "Run" or not ready("Dive", S.DIVE_COST) then
+	if attribute("MoveMode", "Walk") ~= "Run" or carrying() or not ready("Dive", S.DIVE_COST) then
 		return
 	end
 	local root = current.root
@@ -582,7 +588,7 @@ local function bindInput()
 			dive()
 		end
 		return Enum.ContextActionResult.Sink
-	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+	end, true, Enum.KeyCode.X, Enum.KeyCode.ButtonY) -- E is the interact key (pick up, install)
 	-- Jump input on every device: vault when there is an obstacle, otherwise a normal jump.
 	ContextActionService:BindActionAtPriority("SurvivorVault", function(_, inputState)
 		if inputState == Enum.UserInputState.Begin and rig and vault() then

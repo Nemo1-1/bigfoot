@@ -32,7 +32,7 @@ return table.freeze({
 		DASH_SPEED = 22,
 		DASH_TIME = 0.3,
 
-		DIVE_COST = 25, -- E while running: dive forward or to the side
+		DIVE_COST = 25, -- X while running: dive forward or to the side
 		DIVE_COOLDOWN = 2,
 		DIVE_SPEED = 24, -- studs/s for DIVE_TIME seconds, then the body stays down
 		DIVE_TIME = 0.45,
