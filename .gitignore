@@ -26,3 +26,9 @@ docs/.obsidian/cache
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Animation exports (regenerated from the packs and generators; ids live in published_ids.json)
+assets/models/*/anim/export/
+
+# Third-party source model (Sketchfab), kept locally only
+assets/models/Bigfoot_Sketchfab_src/
