@@ -16,6 +16,34 @@ return table.freeze({
 		MAX_HEALTH = 100,
 		MAX_STAMINA = 100,
 		INVENTORY_SLOTS = 4,
+
+		-- Movement (SurvivorMovementSystem / SurvivorMovementController). TODO: tune in playtests
+		-- Slow on purpose: at these speeds the R6 pack clips play at their original tempo.
+		WALK_SPEED = 10,
+		CROUCH_SPEED = 6,
+		RUN_SPEED = 18,
+		STAMINA_RUN_PER_SECOND = 12, -- spent while actually running
+		STAMINA_REGEN_PER_SECOND = 10,
+		STAMINA_REGEN_DELAY = 1.5, -- seconds after the last spend before regen starts
+		STAMINA_EXHAUSTED_UNTIL = 30, -- at 0 stamina running is locked until it refills to this
+
+		DASH_COST = 20, -- Q: short side/back step
+		DASH_COOLDOWN = 1.2,
+		DASH_SPEED = 22,
+		DASH_TIME = 0.3,
+
+		DIVE_COST = 25, -- E while running: dive forward or to the side
+		DIVE_COOLDOWN = 2,
+		DIVE_SPEED = 24, -- studs/s for DIVE_TIME seconds, then the body stays down
+		DIVE_TIME = 0.45,
+
+		VAULT_COST = 10, -- Space in front of a low obstacle
+		VAULT_COOLDOWN = 0.6,
+		VAULT_MIN_HEIGHT = 1.2, -- lower than this is just stepped over
+		VAULT_MAX_HEIGHT = 4,
+		VAULT_REACH = 3.5, -- how close the obstacle must be
+
+		HARD_LANDING_SPEED = 80, -- fall speed (studs/s) for a roll; a normal jump lands at ~53
 	}),
 
 	Bigfoot = table.freeze({
@@ -25,9 +53,8 @@ return table.freeze({
 		REGEN_PER_SECOND = 2, -- TODO: tune in playtests
 		REGEN_DELAY_SECONDS = 8, -- no regen this long after taking damage
 
-		-- Speed equals the survivors' (✅ docs/Механики.md). Survivors use the Roblox
-		-- default of 16 until their own speed is set; keep both in sync.
-		WALK_SPEED = 16,
+		-- Speed equals the survivors' (✅ docs/Механики.md): keep in sync with Survivor.WALK_SPEED.
+		WALK_SPEED = 10,
 		BACK_SPEED_MULT = 0.6, -- walking backwards
 		SIDE_SPEED_MULT = 0.4, -- strafing
 
@@ -52,9 +79,8 @@ return table.freeze({
 	Test = table.freeze({
 		-- These players spawn as Bigfoot; everyone else stays a normal character.
 		-- Empty table = nobody is forced to be Bigfoot.
-		BIGFOOT_USER_IDS = table.freeze({
-			8723460505, -- Ne_MOoon
-		}),
+		-- To play as Bigfoot again, add your UserId, e.g. 8723460505 (Ne_MOoon).
+		BIGFOOT_USER_IDS = table.freeze({} :: { number }),
 		SHOW_HITBOXES = false, -- draw hitboxes as translucent boxes
 		-- Bigfoot camera starts in third person (V switches to first person, hold Alt to orbit).
 		BIGFOOT_THIRD_PERSON = true,
