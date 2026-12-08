@@ -57,16 +57,35 @@ return table.freeze({
 		WALK_SPEED = 10,
 		BACK_SPEED_MULT = 0.6, -- walking backwards
 		SIDE_SPEED_MULT = 0.4, -- strafing
+		-- Crouch (C): slower, lower, fits through house doors (2026-12-06, Ne_MOoon).
+		-- Crouch walks are the original sneak clips (~3.8 studs/s at normal playback).
+		CROUCH_SPEED = 4.5,
+		-- Collision box (HumanoidRootPart) height standing / crouching. Bigfoot is ~8.6 studs
+		-- tall; crouched, the box top is ~5.9 studs above the feet, under 6.5-stud doors.
+		ROOT_HEIGHT = 4,
+		CROUCH_ROOT_HEIGHT = 2.4,
 
-		-- Invisible boxes welded to HumanoidRootPart. OFFSET is from the root's centre.
+		-- Invisible boxes welded to HumanoidRootPart. OFFSET is from the root's centre
+		-- (the root centre stays 4.67 studs above the feet, standing or crouching).
 		HITBOXES = table.freeze({
 			Body = table.freeze({
-				SIZE = Vector3.new(6.5, 10, 4.5),
-				OFFSET = Vector3.new(0, -1.5, 0),
+				SIZE = Vector3.new(4.3, 6.7, 3),
+				OFFSET = Vector3.new(0, -1, 0),
 			}),
 			Head = table.freeze({
-				SIZE = Vector3.new(3.2, 3.2, 3.2),
-				OFFSET = Vector3.new(0, 5.4, -1.5),
+				SIZE = Vector3.new(2.1, 2.1, 2.1),
+				OFFSET = Vector3.new(0, 3.6, -1),
+			}),
+		}),
+		-- Sneak pose: back ~4.3 studs above the feet, head ~3.2 studs ahead of the root.
+		CROUCH_HITBOXES = table.freeze({
+			Body = table.freeze({
+				SIZE = Vector3.new(4.3, 4.4, 4.2),
+				OFFSET = Vector3.new(0, -2.4, -1),
+			}),
+			Head = table.freeze({
+				SIZE = Vector3.new(2.1, 2.1, 2.1),
+				OFFSET = Vector3.new(0.2, -0.7, -3.3),
 			}),
 		}),
 		-- Extra slack when checking a rewound hit, to absorb snapshot interpolation error.

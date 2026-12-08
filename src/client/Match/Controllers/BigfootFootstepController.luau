@@ -43,6 +43,11 @@ local CONTACTS: { [string]: { { at: number, foot: string } } } = {
 	Bigfoot_WalkBackward = { { at = 0, foot = "RightFoot" }, { at = 0.5, foot = "LeftFoot" } },
 	Bigfoot_WalkLeft = { { at = 0, foot = "RightFoot" }, { at = 0.5, foot = "LeftFoot" } },
 	Bigfoot_WalkRight = { { at = 0, foot = "RightFoot" }, { at = 0.5, foot = "LeftFoot" } },
+	-- Crouch walks: the original sneak clips (contacts measured by anim/sneak_export.py).
+	Bigfoot_CrouchForward = { { at = 0.35, foot = "RightFoot" }, { at = 0.74, foot = "LeftFoot" } },
+	Bigfoot_CrouchBackward = { { at = 0.13, foot = "LeftFoot" }, { at = 0.7, foot = "RightFoot" } },
+	Bigfoot_CrouchLeft = { { at = 0.65, foot = "RightFoot" }, { at = 0.78, foot = "LeftFoot" } },
+	Bigfoot_CrouchRight = { { at = 0.48, foot = "RightFoot" }, { at = 0.87, foot = "LeftFoot" } },
 	Bigfoot_TurnLeft = { { at = 0.5, foot = "LeftFoot" }, { at = 0.93, foot = "RightFoot" } },
 	Bigfoot_TurnRight = { { at = 0.5, foot = "RightFoot" }, { at = 0.93, foot = "LeftFoot" } },
 }
@@ -51,6 +56,10 @@ local WALKS = {
 	Bigfoot_WalkBackward = true,
 	Bigfoot_WalkLeft = true,
 	Bigfoot_WalkRight = true,
+	Bigfoot_CrouchForward = true,
+	Bigfoot_CrouchBackward = true,
+	Bigfoot_CrouchLeft = true,
+	Bigfoot_CrouchRight = true,
 }
 
 type Watched = {

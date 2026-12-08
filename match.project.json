@@ -20,7 +20,8 @@
     },
     "StarterPlayer": {
       "$properties": {
-        "EnableMouseLockOption": false
+        "EnableMouseLockOption": false,
+        "CameraMode": "LockFirstPerson"
       },
       "StarterPlayerScripts": {
         "Client": {

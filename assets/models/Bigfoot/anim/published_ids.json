@@ -7,6 +7,12 @@
   "Bigfoot_WalkRight": "rbxassetid://124176315175970",
   "Bigfoot_TurnLeft": "rbxassetid://113151566283267",
   "Bigfoot_TurnRight": "rbxassetid://140639173928248",
+  "_crouch_note": "2026-12-06: crouch = original Sketchfab sneak clips retargeted by sneak_export.py. GroundSpeed (studs/s at model scale 3.676): Forward 3.761, Backward 3.597, Left 4.249, Right 4.382.",
+  "Bigfoot_CrouchIdle": "rbxassetid://78360843499858",
+  "Bigfoot_CrouchForward": "rbxassetid://90696827004105",
+  "Bigfoot_CrouchBackward": "rbxassetid://120147677249161",
+  "Bigfoot_CrouchLeft": "rbxassetid://101057646419069",
+  "Bigfoot_CrouchRight": "rbxassetid://132456848761455",
   "_previous_v1": {
     "Bigfoot_Idle": "rbxassetid://71360943794691",
     "Bigfoot_WalkForward": "rbxassetid://124369329468277",

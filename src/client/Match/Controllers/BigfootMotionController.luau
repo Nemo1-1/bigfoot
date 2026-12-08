@@ -3,8 +3,12 @@
 -- turning in place by stepping (TurnLeft/TurnRight) when the camera looks far to the side.
 -- The body faces the camera while walking; standing still it keeps its yaw until the camera
 -- leaves TURN_TRIGGER_DEG, then plays a 90° turn while the root turns along the same curve.
+-- Crouch (C or gamepad B) switches to the crouch set (CrouchIdle + crouch walks) at
+-- Config.Bigfoot.CROUCH_SPEED; the server owns the state (Remotes.BigfootMovement, character
+-- attribute Crouching) and keeps Bigfoot down while the ceiling is too low to stand.
 -- Animations are KeyframeSequences in the character's AnimSaves (see assets/models/Bigfoot/anim).
 
+local ContextActionService = game:GetService("ContextActionService")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +22,14 @@ local LOCOMOTION = {
 	Left = "Bigfoot_WalkLeft",
 	Right = "Bigfoot_WalkRight",
 }
+local CROUCH_LOCOMOTION = {
+	Forward = "Bigfoot_CrouchForward",
+	Backward = "Bigfoot_CrouchBackward",
+	Left = "Bigfoot_CrouchLeft",
+	Right = "Bigfoot_CrouchRight",
+}
 local IDLE = "Bigfoot_Idle"
+local CROUCH_IDLE = "Bigfoot_CrouchIdle"
 local TURN_LEFT = "Bigfoot_TurnLeft"
 local TURN_RIGHT = "Bigfoot_TurnRight"
 
@@ -27,31 +38,44 @@ local TURN_DEG = 90 -- one turn animation rotates the body this much
 local TURN_TIME = 1.0 -- must match the turn animations' length
 local BODY_FOLLOW_RATE = 8 -- 1/s, how fast the body faces the camera while walking
 local BLEND_RATE = 9 -- 1/s, smoothing for animation weights
+local CROUCH_BLEND_RATE = 6 -- 1/s, going down and getting up
 local SPEED_RATE = 6 -- 1/s, smoothing for WalkSpeed changes by direction
-local MOVE_FULL_FRACTION = 0.3 -- at this share of WALK_SPEED the walk fully replaces idle
+local MOVE_FULL_FRACTION = 0.3 -- at this share of the speed the walk fully replaces idle
 local MIN_WEIGHT = 0.001
 local FREE_LOOK_ATTRIBUTE = "BigfootFreeLook" -- on LocalPlayer, set by BigfootCameraController
+local CROUCH_ATTRIBUTE = "Crouching" -- on the character, set by the server
+local CROUCH_ACTION = "BigfootCrouch"
+local CROUCH_RETRY_INTERVAL = 0.5 -- seconds between asks while the server keeps Bigfoot down
 
 local BigfootMotionController = {}
+
+type Set = {
+	idle: AnimationTrack,
+	loco: { [string]: AnimationTrack },
+	native: { [string]: number },
+	weights: { [string]: number },
+}
 
 type Rig = {
 	character: Model,
 	humanoid: Humanoid,
 	root: BasePart,
 	align: AlignOrientation,
-	idle: AnimationTrack,
-	loco: { [string]: AnimationTrack },
-	native: { [string]: number },
+	stand: Set,
+	crouch: Set,
 	turnLeft: AnimationTrack,
 	turnRight: AnimationTrack,
-	weights: { [string]: number },
 	move: number,
+	crouchBlend: number,
 	bodyYaw: number,
 	turn: { track: AnimationTrack, startYaw: number, sign: number, t: number }?,
 	connection: RBXScriptConnection?,
 }
 
 local current: Rig? = nil
+local remote: RemoteEvent? = nil
+local wantCrouch = false -- what the player asked for; the server may keep Bigfoot down
+local lastCrouchAsk = 0
 
 local function smoothstep(t: number): number
 	t = math.clamp(t, 0, 1)
@@ -84,19 +108,83 @@ local function loadTrack(animator: Animator, saves: Instance, name: string): Ani
 	return animator:LoadAnimation(animation)
 end
 
+local function loadSet(
+	animator: Animator,
+	saves: Instance,
+	idleName: string,
+	names: { [string]: string },
+	fallbackSpeed: number
+): Set
+	local set: Set = {
+		idle = loadTrack(animator, saves, idleName),
+		loco = {},
+		native = {},
+		weights = {},
+	}
+	for key, name in names do
+		set.loco[key] = loadTrack(animator, saves, name)
+		local speed = (saves:FindFirstChild(name) :: Instance):GetAttribute("GroundSpeed")
+		set.native[key] = if typeof(speed) == "number" then speed else fallbackSpeed
+		set.weights[key] = 0
+	end
+	return set
+end
+
+local function isCrouching(rig: Rig): boolean
+	return rig.character:GetAttribute(CROUCH_ATTRIBUTE) == true
+end
+
+-- Blends one animation set: idle against the walks, all scaled by the set's share.
+local function blendSet(
+	set: Set,
+	share: number,
+	target: { [string]: number },
+	move: number,
+	speed: number,
+	dt: number
+)
+	local nativeSum, weightSum = 0, 0
+	for name, track in set.loco do
+		local w = approach(set.weights[name], target[name] * move, BLEND_RATE, dt)
+		set.weights[name] = w
+		track:AdjustWeight(math.max(w * share, MIN_WEIGHT), 0)
+		nativeSum += w * set.native[name]
+		weightSum += w
+	end
+	set.idle:AdjustWeight(math.max((1 - move) * share, MIN_WEIGHT), 0)
+	-- One playback speed for every walk track keeps their step phases in sync.
+	local nativeSpeed = if weightSum > 1e-3 then nativeSum / weightSum else set.native.Forward
+	local playback = math.clamp(speed / nativeSpeed, 0.25, 2.5)
+	for _, track in set.loco do
+		track:AdjustSpeed(playback)
+	end
+end
+
 local function step(rig: Rig, dt: number)
 	local camera = workspace.CurrentCamera
 	local humanoid = rig.humanoid
 	local cameraYaw = yawOf(camera.CFrame.LookVector)
 	local moveInput = humanoid.MoveDirection
 	local moving = moveInput.Magnitude > 0.1
+	local crouching = isCrouching(rig)
 	-- Free look (set by BigfootCameraController while Alt is held): the body keeps its yaw,
 	-- so the camera can orbit around Bigfoot and watch it walk from any side.
 	local freeLook = Players.LocalPlayer:GetAttribute(FREE_LOOK_ATTRIBUTE) == true
 
+	-- Ask the server again if it has not caught up with what the player wants (it refuses to
+	-- stand up under a low ceiling; this retries once there is room).
+	if
+		crouching ~= wantCrouch
+		and remote
+		and os.clock() - lastCrouchAsk > CROUCH_RETRY_INTERVAL
+	then
+		lastCrouchAsk = os.clock()
+		remote:FireServer("Crouch", wantCrouch)
+	end
+
 	-- Body yaw -----------------------------------------------------------------------------
 	local turn = rig.turn
-	if turn and (moving or freeLook) then
+	if turn and (moving or freeLook or crouching) then
 		turn.track:Stop(0.2)
 		rig.turn = nil
 		turn = nil
@@ -109,7 +197,8 @@ local function step(rig: Rig, dt: number)
 		if done then
 			rig.turn = nil
 		end
-	elseif moving and not freeLook then
+	elseif (moving or crouching) and not freeLook then
+		-- Crouched there is no stepping turn: the body just follows the camera.
 		rig.bodyYaw += angleDiff(cameraYaw, rig.bodyYaw) * (1 - math.exp(-BODY_FOLLOW_RATE * dt))
 	elseif not freeLook then
 		local delta = angleDiff(cameraYaw, rig.bodyYaw)
@@ -147,27 +236,15 @@ local function step(rig: Rig, dt: number)
 			+ Config.Bigfoot.SIDE_SPEED_MULT * s2
 		) / total
 		else 1
-	humanoid.WalkSpeed =
-		approach(humanoid.WalkSpeed, Config.Bigfoot.WALK_SPEED * mult, SPEED_RATE, dt)
+	local baseSpeed = if crouching then Config.Bigfoot.CROUCH_SPEED else Config.Bigfoot.WALK_SPEED
+	humanoid.WalkSpeed = approach(humanoid.WalkSpeed, baseSpeed * mult, SPEED_RATE, dt)
 
 	-- Weights and playback speed -----------------------------------------------------------
-	local moveTarget = math.clamp(speed / (MOVE_FULL_FRACTION * Config.Bigfoot.WALK_SPEED), 0, 1)
+	local moveTarget = math.clamp(speed / (MOVE_FULL_FRACTION * baseSpeed), 0, 1)
 	rig.move = approach(rig.move, moveTarget, BLEND_RATE, dt)
-	local nativeSum, weightSum = 0, 0
-	for name, track in rig.loco do
-		local w = approach(rig.weights[name], target[name] * rig.move, BLEND_RATE, dt)
-		rig.weights[name] = w
-		track:AdjustWeight(math.max(w, MIN_WEIGHT), 0)
-		nativeSum += w * rig.native[name]
-		weightSum += w
-	end
-	rig.idle:AdjustWeight(math.max(1 - rig.move, MIN_WEIGHT), 0)
-	-- One playback speed for every walk track keeps their step phases in sync.
-	local nativeSpeed = if weightSum > 1e-3 then nativeSum / weightSum else rig.native.Forward
-	local playback = math.clamp(speed / nativeSpeed, 0.25, 2.5)
-	for _, track in rig.loco do
-		track:AdjustSpeed(playback)
-	end
+	rig.crouchBlend = approach(rig.crouchBlend, if crouching then 1 else 0, CROUCH_BLEND_RATE, dt)
+	blendSet(rig.stand, 1 - rig.crouchBlend, target, rig.move, speed, dt)
+	blendSet(rig.crouch, rig.crouchBlend, target, rig.move, speed, dt)
 end
 
 local function setup(character: Model)
@@ -201,29 +278,32 @@ local function setup(character: Model)
 		humanoid = humanoid,
 		root = root,
 		align = align,
-		idle = loadTrack(animator, saves, IDLE),
-		loco = {},
-		native = {},
+		stand = loadSet(animator, saves, IDLE, LOCOMOTION, Config.Bigfoot.WALK_SPEED),
+		crouch = loadSet(
+			animator,
+			saves,
+			CROUCH_IDLE,
+			CROUCH_LOCOMOTION,
+			Config.Bigfoot.CROUCH_SPEED
+		),
 		turnLeft = loadTrack(animator, saves, TURN_LEFT),
 		turnRight = loadTrack(animator, saves, TURN_RIGHT),
-		weights = {},
 		move = 0,
+		crouchBlend = 0,
 		bodyYaw = startYaw,
 		turn = nil,
 		connection = nil,
 	}
-	for key, name in LOCOMOTION do
-		local track = loadTrack(animator, saves, name)
-		rig.loco[key] = track
-		local speed = (saves:FindFirstChild(name) :: Instance):GetAttribute("GroundSpeed")
-		rig.native[key] = if typeof(speed) == "number" then speed else Config.Bigfoot.WALK_SPEED
-		rig.weights[key] = 0
-	end
+	wantCrouch = false
 
-	rig.idle:Play(0.2, 1, 1)
-	-- Start every walk track together so their steps stay in phase while blending.
-	for _, track in rig.loco do
-		track:Play(0, MIN_WEIGHT, 1)
+	rig.stand.idle:Play(0.2, 1, 1)
+	rig.crouch.idle:Play(0, MIN_WEIGHT, 1)
+	-- Start every walk track together so their steps stay in phase while blending (the crouch
+	-- walks share one 23-frame cycle of their own).
+	for _, set in { rig.stand, rig.crouch } do
+		for _, track in set.loco do
+			track:Play(0, MIN_WEIGHT, 1)
+		end
 	end
 
 	rig.connection = RunService.PreAnimation:Connect(function(dt)
@@ -238,18 +318,65 @@ local function setup(character: Model)
 	end)
 end
 
+local function onCrouchInput(_: string, inputState: Enum.UserInputState): Enum.ContextActionResult
+	if not current then
+		return Enum.ContextActionResult.Pass
+	end
+	if inputState == Enum.UserInputState.Begin then
+		wantCrouch = not wantCrouch
+		if remote then
+			lastCrouchAsk = os.clock()
+			remote:FireServer("Crouch", wantCrouch)
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
 function BigfootMotionController.start()
 	local player = Players.LocalPlayer
-	player.CharacterAdded:Connect(setup)
+	task.spawn(function()
+		local found = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BigfootMovement")
+		if found:IsA("RemoteEvent") then
+			remote = found
+			-- "Rejected" (no room to stand up): nothing to do, step() keeps asking.
+			found.OnClientEvent:Connect(function() end)
+		end
+	end)
+	player.CharacterAdded:Connect(function(character)
+		setup(character)
+		if current then
+			ContextActionService:BindAction(
+				CROUCH_ACTION,
+				onCrouchInput,
+				true,
+				Enum.KeyCode.C,
+				Enum.KeyCode.ButtonB
+			)
+			ContextActionService:SetTitle(CROUCH_ACTION, "Присед")
+		end
+	end)
 	player.CharacterRemoving:Connect(function()
 		local rig = current
 		if rig and rig.connection then
 			rig.connection:Disconnect()
 		end
 		current = nil
+		ContextActionService:UnbindAction(CROUCH_ACTION)
 	end)
 	if player.Character then
-		task.spawn(setup, player.Character)
+		task.spawn(function()
+			setup(player.Character :: Model)
+			if current then
+				ContextActionService:BindAction(
+					CROUCH_ACTION,
+					onCrouchInput,
+					true,
+					Enum.KeyCode.C,
+					Enum.KeyCode.ButtonB
+				)
+				ContextActionService:SetTitle(CROUCH_ACTION, "Присед")
+			end
+		end)
 	end
 end
 

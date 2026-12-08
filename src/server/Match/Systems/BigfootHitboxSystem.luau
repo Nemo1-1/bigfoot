@@ -1,5 +1,6 @@
 --!strict
--- Bigfoot hitboxes: invisible boxes welded to HumanoidRootPart (sizes in Config.Bigfoot.HITBOXES).
+-- Bigfoot hitboxes: invisible boxes welded to HumanoidRootPart (sizes in Config.Bigfoot.HITBOXES,
+-- and CROUCH_HITBOXES while the character's Crouching attribute is true).
 -- checkHit() validates a hit the way the attacker saw it: Chrono rewinds Bigfoot's root to the
 -- attacker's render time, so lag does not make hits miss or land on empty air.
 
@@ -9,8 +10,35 @@ local ChronoSetup = require(ReplicatedStorage.Shared.ChronoSetup)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local HITBOX_PREFIX = "Hitbox_"
+local CROUCH_ATTRIBUTE = "Crouching"
+
+type Spec = { SIZE: Vector3, OFFSET: Vector3 }
 
 local BigfootHitboxSystem = {}
+
+local function specs(crouching: boolean): { [string]: Spec }
+	return if crouching then Config.Bigfoot.CROUCH_HITBOXES else Config.Bigfoot.HITBOXES
+end
+
+-- Puts every box at its place for the current pose. The weld is switched off while the box
+-- moves, so the WeldConstraint keeps the new offset.
+local function place(character: Model, root: BasePart)
+	local crouching = character:GetAttribute(CROUCH_ATTRIBUTE) == true
+	for name, spec in specs(crouching) do
+		local box = character:FindFirstChild(HITBOX_PREFIX .. name)
+		if box and box:IsA("BasePart") then
+			local weld = box:FindFirstChildOfClass("WeldConstraint")
+			if weld then
+				weld.Enabled = false
+			end
+			box.Size = spec.SIZE
+			box.CFrame = root.CFrame * CFrame.new(spec.OFFSET)
+			if weld then
+				weld.Enabled = true
+			end
+		end
+	end
+end
 
 function BigfootHitboxSystem.attach(character: Model)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -18,11 +46,9 @@ function BigfootHitboxSystem.attach(character: Model)
 		warn("[BigfootHitbox] no HumanoidRootPart in", character:GetFullName())
 		return
 	end
-	for name, spec in Config.Bigfoot.HITBOXES do
+	for name in Config.Bigfoot.HITBOXES do
 		local box = Instance.new("Part")
 		box.Name = HITBOX_PREFIX .. name
-		box.Size = spec.SIZE
-		box.CFrame = root.CFrame * CFrame.new(spec.OFFSET)
 		box.Anchored = false
 		box.CanCollide = false
 		box.CanTouch = false
@@ -37,10 +63,15 @@ function BigfootHitboxSystem.attach(character: Model)
 		weld.Parent = box
 		box.Parent = character
 	end
+	place(character, root)
+	character:GetAttributeChangedSignal(CROUCH_ATTRIBUTE):Connect(function()
+		place(character, root)
+	end)
 end
 
 -- Returns the hit box name ("Body"/"Head") if hitPos was inside Bigfoot's hitbox at the moment
 -- the attacker saw it. renderTime comes from the attacker's client: Entity.GetTargetRenderTime(target).
+-- The pose (standing or crouching) is the current one, not rewound.
 function BigfootHitboxSystem.checkHit(
 	character: Model,
 	hitPos: Vector3,
@@ -66,9 +97,10 @@ function BigfootHitboxSystem.checkHit(
 		end
 	end
 	local slack = Config.Bigfoot.HITBOX_TOLERANCE
+	local pose = specs(character:GetAttribute(CROUCH_ATTRIBUTE) == true)
 	-- Head first, so a headshot is reported as Head even where the boxes touch.
 	for _, name in { "Head", "Body" } do
-		local spec = Config.Bigfoot.HITBOXES[name]
+		local spec = pose[name]
 		local localPos = (rootCFrame * CFrame.new(spec.OFFSET)):PointToObjectSpace(hitPos)
 		local half = spec.SIZE / 2
 		if

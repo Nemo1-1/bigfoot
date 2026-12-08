@@ -1,0 +1,276 @@
+--!strict
+-- Hotbar: Config.Survivor.INVENTORY_SLOTS dark slots at the bottom of the screen, the selected
+-- one red with diagonal stripes. Keys 1-4 (any number up to the slot count), click/tap, or
+-- gamepad L1/R1 select a slot. The selection is also written to the LocalPlayer attribute
+-- "InventorySlot" so other controllers (use item, show a held item) can read it.
+-- There is no server inventory yet: setItem() only draws an icon; the real item state will come
+-- from the server later and call setItem()/select() from here.
+-- Hidden for Bigfoot (no inventory) and the default CoreGui backpack is turned off.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local SLOT_GAP = 0.12 -- gap between slots, in slot widths
+local BOTTOM_MARGIN = 0.03 -- of the screen height
+local HEIGHT_SCALE = 0.1 -- hotbar height, of the screen height
+local MIN_SIZE = Vector2.new(264, 60) -- keeps it readable on phones
+local ATTRIBUTE = "InventorySlot"
+local NUMBER_KEYS = {
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+	Enum.KeyCode.Six,
+	Enum.KeyCode.Seven,
+	Enum.KeyCode.Eight,
+	Enum.KeyCode.Nine,
+}
+
+-- Pixel-art sprites (24x24 px each, drawn in Figma file "Bigfoot Hotbar Pixel Slots", exported
+-- at 4x). Plain slot: near-black plate, cream border, notched corners, corner marks. Selected:
+-- the same plate with red diagonal stripes. ResampleMode Pixelated keeps the pixels crisp.
+local IMAGE_SLOT = "rbxassetid://136876917420027"
+local IMAGE_SLOT_SELECTED = "rbxassetid://101540229303321"
+local COLOR_NUMBER = Color3.fromRGB(226, 222, 212)
+
+local FAST = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+type Slot = {
+	button: TextButton,
+	selectedImage: ImageLabel,
+	scale: UIScale,
+	icon: ImageLabel,
+	tweens: { Tween },
+}
+
+local InventoryController = {}
+
+local gui: ScreenGui? = nil
+local slots: { Slot } = {}
+local selected = 0
+
+local function play(slot: Slot, instance: Instance, info: TweenInfo, goal: { [string]: any })
+	local tween = TweenService:Create(instance, info, goal)
+	table.insert(slot.tweens, tween)
+	tween:Play()
+end
+
+local function stopTweens(slot: Slot)
+	for _, tween in slot.tweens do
+		tween:Cancel()
+	end
+	table.clear(slot.tweens)
+end
+
+local function pixelImage(name: string, image: string, zIndex: number): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.Name = name
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.ScaleType = Enum.ScaleType.Stretch
+	label.ZIndex = zIndex
+	return label
+end
+
+local function buildSlot(index: number, parent: Instance, width: number): Slot
+	local button = Instance.new("TextButton")
+	button.Name = "Slot" .. index
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.LayoutOrder = index
+	button.Size = UDim2.fromScale(width, 1)
+	button.BackgroundTransparency = 1
+	button.BorderSizePixel = 0
+
+	local scale = Instance.new("UIScale")
+	scale.Parent = button
+
+	pixelImage("Plate", IMAGE_SLOT, 1).Parent = button
+	local selectedImage = pixelImage("PlateSelected", IMAGE_SLOT_SELECTED, 2)
+	selectedImage.ImageTransparency = 1
+	selectedImage.Parent = button
+
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.Size = UDim2.fromScale(0.62, 0.62)
+	icon.BackgroundTransparency = 1
+	icon.ResampleMode = Enum.ResamplerMode.Pixelated
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Visible = false
+	icon.ZIndex = 3
+	icon.Parent = button
+
+	local number = Instance.new("TextLabel")
+	number.Name = "Number"
+	number.Position = UDim2.fromScale(0.17, 0.56)
+	number.Size = UDim2.fromScale(0.3, 0.32)
+	number.BackgroundTransparency = 1
+	number.Text = tostring(index)
+	number.TextScaled = true
+	number.Font = Enum.Font.Arcade
+	number.TextColor3 = COLOR_NUMBER
+	number.TextXAlignment = Enum.TextXAlignment.Left
+	number.ZIndex = 4
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 24
+	limit.MinTextSize = 8
+	limit.Parent = number
+	number.Parent = button
+
+	button.Parent = parent
+	return {
+		button = button,
+		selectedImage = selectedImage,
+		scale = scale,
+		icon = icon,
+		tweens = {},
+	}
+end
+
+local function paint(slot: Slot, on: boolean, instant: boolean)
+	stopTweens(slot)
+	local fadeGoal = { ImageTransparency = if on then 0 else 1 }
+	local scaleGoal = { Scale = if on then 1.07 else 1 }
+	if instant then
+		slot.selectedImage.ImageTransparency = fadeGoal.ImageTransparency
+		slot.scale.Scale = scaleGoal.Scale
+		return
+	end
+	play(slot, slot.selectedImage, FAST, fadeGoal)
+	play(slot, slot.scale, if on then POP else FAST, scaleGoal)
+end
+
+-- Selects a slot (1..INVENTORY_SLOTS); 0 deselects.
+function InventoryController.select(index: number)
+	if index < 0 or index > #slots or index == selected then
+		return
+	end
+	local previous = slots[selected]
+	if previous then
+		paint(previous, false, false)
+	end
+	selected = index
+	local slot = slots[index]
+	if slot then
+		paint(slot, true, false)
+	end
+	Players.LocalPlayer:SetAttribute(ATTRIBUTE, selected)
+end
+
+function InventoryController.getSelected(): number
+	return selected
+end
+
+-- Draws an item icon in a slot (an rbxassetid:// image), or clears it with nil.
+function InventoryController.setItem(index: number, image: string?)
+	local slot = slots[index]
+	if not slot then
+		return
+	end
+	slot.icon.Image = image or ""
+	slot.icon.Visible = image ~= nil
+end
+
+local function cycle(step: number)
+	local count = #slots
+	InventoryController.select((selected - 1 + step) % count + 1)
+end
+
+local function updateVisibility(character: Model?)
+	if gui then
+		-- Bigfoot has no inventory.
+		gui.Enabled = not (character and character:GetAttribute("Role") == "Bigfoot")
+	end
+end
+
+local function watchCharacter(character: Model)
+	updateVisibility(character)
+	character:GetAttributeChangedSignal("Role"):Connect(function()
+		updateVisibility(character)
+	end)
+end
+
+function InventoryController.init() end
+
+function InventoryController.start()
+	local player = Players.LocalPlayer
+	local count = Config.Survivor.INVENTORY_SLOTS
+
+	-- The default Roblox hotbar would fight over the number keys.
+	for _ = 1, 10 do
+		if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false) then
+			break
+		end
+		task.wait(0.5)
+	end
+
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "Inventory"
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = 5
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local ratio = count + (count - 1) * SLOT_GAP -- hotbar width / height
+	local bar = Instance.new("Frame")
+	bar.Name = "Hotbar"
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Position = UDim2.fromScale(0.5, 1 - BOTTOM_MARGIN)
+	bar.Size = UDim2.fromScale(0, HEIGHT_SCALE)
+	bar.BackgroundTransparency = 1
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = ratio
+	aspect.DominantAxis = Enum.DominantAxis.Height
+	aspect.Parent = bar
+	local limits = Instance.new("UISizeConstraint")
+	limits.MinSize = MIN_SIZE
+	limits.Parent = bar
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(SLOT_GAP / ratio, 0)
+	layout.Parent = bar
+
+	for i = 1, count do
+		local slot = buildSlot(i, bar, 1 / ratio)
+		slots[i] = slot
+		slot.button.Activated:Connect(function()
+			InventoryController.select(i)
+		end)
+	end
+	bar.Parent = screen
+	screen.Parent = player:WaitForChild("PlayerGui")
+	gui = screen
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		local index = table.find(NUMBER_KEYS, input.KeyCode)
+		if index then
+			InventoryController.select(index)
+		elseif input.KeyCode == Enum.KeyCode.ButtonR1 then
+			cycle(1)
+		elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
+			cycle(-1)
+		end
+	end)
+
+	InventoryController.select(1)
+	if player.Character then
+		watchCharacter(player.Character)
+	end
+	player.CharacterAdded:Connect(watchCharacter)
+end
+
+return InventoryController

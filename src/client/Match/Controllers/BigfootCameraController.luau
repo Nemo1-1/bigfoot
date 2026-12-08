@@ -28,8 +28,8 @@ local GAMEPAD_SPEED = math.rad(220) -- rad/s at full stick
 local TOUCH_SENSITIVITY = 0.006
 
 -- First person
-local EYE_FORWARD = 1.9 -- studs ahead of the head bone: past the snout and brow ridge, so the face stays behind
-local EYE_UP = 0.3 -- the eyes sit slightly above the head bone
+local EYE_FORWARD = 1.27 -- studs ahead of the head bone: past the snout and brow ridge, so the face stays behind
+local EYE_UP = 0.2 -- the eyes sit slightly above the head bone
 local POSITION_RATE = 18 -- 1/s, follow speed for the eye position (smooths bone jitter)
 local TURN_LEAN = 0.012 -- roll per rad/s of body turn speed
 local STRAFE_LEAN = math.rad(1.2) -- roll at full sideways speed
@@ -38,9 +38,11 @@ local LEAN_RATE = 6 -- 1/s
 local MAX_LEAN = math.rad(4)
 
 -- Third person
-local ORBIT_HEIGHT = 4.5 -- pivot above HumanoidRootPart (chest height on a 14-stud Bigfoot)
-local ORBIT_DISTANCE = 24
-local ORBIT_MIN, ORBIT_MAX = 10, 45
+local ORBIT_HEIGHT = 3 -- pivot above HumanoidRootPart (chest height on a ~9-stud Bigfoot)
+local CROUCH_ORBIT_HEIGHT = 1.6 -- lower while crouched (character attribute Crouching)
+local CROUCH_PIVOT_RATE = 6 -- 1/s, smoothing of the pivot height
+local ORBIT_DISTANCE = 16
+local ORBIT_MIN, ORBIT_MAX = 7, 30
 local ZOOM_STEP = 3
 local WALL_MARGIN = 0.8 -- keep the camera this far in front of whatever it hits
 local DISTANCE_RATE = 12 -- 1/s, how fast the camera returns after a wall stops blocking it
@@ -56,6 +58,7 @@ local active = false
 local thirdPerson = Config.Test.BIGFOOT_THIRD_PERSON
 local orbitDistance = ORBIT_DISTANCE
 local shownDistance = ORBIT_DISTANCE
+local pivotHeight = ORBIT_HEIGHT
 local eyes: BasePart? = nil
 
 local function approachFactor(rate: number, dt: number): number
@@ -129,7 +132,11 @@ local function firstPersonCFrame(root: BasePart, head: Bone, dt: number): CFrame
 end
 
 local function thirdPersonCFrame(character: Model, root: BasePart, dt: number): CFrame
-	local pivot = root.Position + Vector3.new(0, ORBIT_HEIGHT, 0)
+	local wanted = if character:GetAttribute("Crouching") == true
+		then CROUCH_ORBIT_HEIGHT
+		else ORBIT_HEIGHT
+	pivotHeight += (wanted - pivotHeight) * (1 - math.exp(-CROUCH_PIVOT_RATE * dt))
+	local pivot = root.Position + Vector3.new(0, pivotHeight, 0)
 	local rotation = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
 	local back = rotation.LookVector * -1
 	-- Don't let walls and trees get between the camera and Bigfoot.
