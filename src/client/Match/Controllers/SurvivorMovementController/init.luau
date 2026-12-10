@@ -450,7 +450,12 @@ local function toneRun(current: Rig)
 		hip.Transform = hip.C0:Inverse() * delta * hip.C0 * hip.Transform
 	end
 	local keep = 1 - (1 - RUN_ARM_SWING) * w
+	-- The arm holding a lit flashlight is posed by FlashlightController, leave it alone.
+	local flashlightOn = current.character:GetAttribute("FlashlightOn") == true
 	for _, shoulder in current.shoulders do
+		if flashlightOn and shoulder.Name == "Left Shoulder" then
+			continue
+		end
 		shoulder.Transform = shoulder.Transform:Lerp(CFrame.identity, 1 - keep)
 	end
 end

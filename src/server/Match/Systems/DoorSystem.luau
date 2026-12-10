@@ -9,6 +9,7 @@
 -- Doors without these (vehicle doors, the escape gate) are ignored.
 -- Two leaves of a double door (same parent, vertical hinges, closed leaves meeting between
 -- the hinges) share one prompt and move together.
+-- PromptLabel (string, optional) sets the prompt's object text (Fridge, Drawer...).
 -- Locked = true keeps a door shut (the key system clears it via DoorSystem.setLocked).
 -- The server owns the state; the attribute Open on the model replicates it.
 
@@ -237,8 +238,10 @@ local function attachPrompt(lead: Door)
 	local anchor = promptPart(lead.model, lead.parts)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "DoorPrompt"
-	prompt.ObjectText = if isHatch(lead.model)
-		then "Hatch"
+	local label = lead.model:GetAttribute("PromptLabel")
+	prompt.ObjectText = if typeof(label) == "string"
+		then label
+		elseif isHatch(lead.model) then "Hatch"
 		elseif lead.model.Name:find("Gate") then "Gate"
 		elseif lead.model.Name:find("Cabinet") then "Cabinet"
 		else "Door"

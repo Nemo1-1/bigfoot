@@ -17,8 +17,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local SLOT_GAP = 0.12 -- gap between slots, in slot widths
 local BOTTOM_MARGIN = 0.03 -- of the screen height
-local HEIGHT_SCALE = 0.1 -- hotbar height, of the screen height
-local MIN_SIZE = Vector2.new(264, 60) -- keeps it readable on phones
+local HEIGHT_SCALE = 0.09 -- hotbar height, of the screen height (was 0.1, -10% on 2026-12-08)
+local MIN_SIZE = Vector2.new(238, 54) -- keeps it readable on phones
 local ATTRIBUTE = "InventorySlot"
 local NUMBER_KEYS = {
 	Enum.KeyCode.One,
@@ -32,11 +32,11 @@ local NUMBER_KEYS = {
 	Enum.KeyCode.Nine,
 }
 
--- Pixel-art sprites (24x24 px each, drawn in Figma file "Bigfoot Hotbar Pixel Slots", exported
--- at 4x). Plain slot: near-black plate, cream border, notched corners, corner marks. Selected:
--- the same plate with red diagonal stripes. ResampleMode Pixelated keeps the pixels crisp.
-local IMAGE_SLOT = "rbxassetid://136876917420027"
-local IMAGE_SLOT_SELECTED = "rbxassetid://101540229303321"
+-- Pixel-art sprites (36x36 px each, uneven worn edges, drawn by hotbar_pixel.html in
+-- assets/models/Bigfoot/anim/export/ui, exported at 4x). Plain slot: near-black plate, cream border,
+-- corner marks. Selected: muted red with darker diagonal stripes. ResampleMode Pixelated keeps the pixels crisp.
+local IMAGE_SLOT = "rbxassetid://128837264945535"
+local IMAGE_SLOT_SELECTED = "rbxassetid://106302664838071"
 local COLOR_NUMBER = Color3.fromRGB(226, 222, 212)
 
 local FAST = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)

@@ -74,11 +74,15 @@ local function survivorParts(): (Model?, Humanoid?, BasePart?, BasePart?)
 end
 
 -- Head, hats and hair are hidden for you; everything else (body, arms, tools) stays visible.
+-- Hidden under a bed (HideSystem), the whole body is hidden so it does not block the view.
 local function applyBodyVisibility(character: Model)
+	local underBed = character:GetAttribute("Hidden") == true
 	for _, descendant in character:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			local parent = descendant.Parent
-			local hidden = descendant.Name == "Head" or (parent ~= nil and parent:IsA("Accessory"))
+			local hidden = underBed
+				or descendant.Name == "Head"
+				or (parent ~= nil and parent:IsA("Accessory"))
 			descendant.LocalTransparencyModifier = if hidden then 1 else 0
 		end
 	end
@@ -200,7 +204,11 @@ local function update(dt: number)
 	eyeY = approach(eyeY, targetY, HEIGHT_RATE, dt)
 	local look = CFrame.Angles(0, yaw, 0)
 	local forward = look.LookVector
-	local position = Vector3.new(root.Position.X, eyeY, root.Position.Z) + forward * EYE_FORWARD
+	-- Lying under a bed the eyes are at the head, not above the root.
+	local hidden = character:GetAttribute("Hidden") == true
+	local eyeBase = if hidden then head.Position else root.Position
+	local position = Vector3.new(eyeBase.X, eyeY, eyeBase.Z)
+		+ forward * (if hidden then 0 else EYE_FORWARD)
 
 	local rotation = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
 	camera.CFrame = CFrame.new(position)
