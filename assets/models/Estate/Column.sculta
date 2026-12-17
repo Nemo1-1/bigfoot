@@ -1,0 +1,1 @@
+Crown = box(4.16,4.16,9.76,z0=0.03) | bevel(all,0.24,segs=3) | smooth(angle=38) | mat("Boxwood",color=(0.145,0.226,0.104),roughness=0.85)
