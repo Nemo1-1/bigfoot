@@ -138,7 +138,16 @@
   {
     "name": "FlareGun",
     "targetStuds": 0.95,
-    "status": "Manual_5"
+    "status": "In Match",
+    "images": [
+      "97526204644997",
+      "75138001334594",
+      "114724365810303",
+      "129736299897957"
+    ],
+    "meshIds": [
+      "137147472764442"
+    ]
   },
   {
     "name": "FlashlightPro",
@@ -204,7 +213,16 @@
   {
     "name": "Knife",
     "targetStuds": 1,
-    "status": "Manual_5"
+    "status": "In Match",
+    "images": [
+      "113765801233034",
+      "88311603422340",
+      "140695505934948",
+      "99787908343087"
+    ],
+    "meshIds": [
+      "130039585309610"
+    ]
   },
   {
     "name": "MotorOil",
@@ -240,17 +258,43 @@
   {
     "name": "Revolver",
     "targetStuds": 1.05,
-    "status": "Manual_5"
+    "status": "In Match",
+    "images": [
+      "108190176318661",
+      "113111074822522"
+    ],
+    "meshIds": [
+      "140415599527633",
+      "100159065546108"
+    ]
   },
   {
     "name": "Shotgun",
     "targetStuds": 3.75,
-    "status": "Manual_5"
+    "status": "In Match",
+    "images": [
+      "101696804537747",
+      "134832863925312",
+      "126379938443280",
+      "92376304065673"
+    ],
+    "meshIds": [
+      "79226157637163"
+    ]
   },
   {
     "name": "ShotgunShell",
     "targetStuds": 0.28,
-    "status": "Manual_5"
+    "status": "In Match",
+    "images": [
+      "123498665572836",
+      "104094281075979",
+      "128763907965952",
+      "120454314369433"
+    ],
+    "meshIds": [
+      "72881762429666"
+    ]
   },
   {
     "name": "Shovel",
