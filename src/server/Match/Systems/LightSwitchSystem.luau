@@ -3,10 +3,12 @@
 --
 -- In the map:
 --   * a switch is a BasePart tagged "LightSwitch" with a ProximityPrompt child
---     and a string attribute Group (optional bool attribute DefaultOn);
+--     and a string attribute Group;
 --   * a light is a Light instance (SpotLight/PointLight) or a bulb BasePart
 --     tagged "SwitchLight" with the same Group. A bulb may carry Color3
 --     attributes OnColor / OffColor.
+-- At the start of a match each group is on with chance START_ON_CHANCE, otherwise off,
+-- so survivors never know in advance which buildings are lit.
 -- The server owns the on/off state; clients only see the replicated result.
 
 local CollectionService = game:GetService("CollectionService")
@@ -15,6 +17,9 @@ local SWITCH_TAG = "LightSwitch"
 local LIGHT_TAG = "SwitchLight"
 local COOLDOWN_SECONDS = 0.4 -- one switch cannot be toggled faster than this
 local EXTRA_REACH = 6 -- slack over the prompt distance for lag
+local START_ON_CHANCE = 0.4 -- share of light groups that start the match switched on
+
+local rng = Random.new()
 
 local LightSwitchSystem = {}
 
@@ -67,7 +72,7 @@ local function hookSwitch(sw: Instance)
 		return
 	end
 	if groupState[group] == nil then
-		groupState[group] = sw:GetAttribute("DefaultOn") == true
+		groupState[group] = rng:NextNumber() < START_ON_CHANCE
 	end
 	prompt.Triggered:Connect(function(player: Player)
 		local now = os.clock()
@@ -101,7 +106,7 @@ function LightSwitchSystem.init()
 	for _, sw in CollectionService:GetTagged(SWITCH_TAG) do
 		local g = groupOf(sw)
 		if g and groupState[g] == nil then
-			groupState[g] = sw:GetAttribute("DefaultOn") == true
+			groupState[g] = rng:NextNumber() < START_ON_CHANCE
 		end
 	end
 end

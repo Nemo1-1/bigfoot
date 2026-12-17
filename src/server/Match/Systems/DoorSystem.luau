@@ -2,15 +2,23 @@
 -- DoorSystem: building doors, gates and hatches open and close with a ProximityPrompt.
 --
 -- A door is a Model with attribute Openable = true plus, written once in Studio:
---   * HingeCFrame (CFrame): a point on the hinge line, UpVector = hinge axis;
+--   * HingeOffset (CFrame): the hinge in the space of the model's PrimaryPart (a point on the
+--     hinge line, UpVector = hinge axis). It travels with the model, so a copied or moved
+--     cabinet keeps opening the right way;
 --     OpenAngle (number): how far the door stands open in the place (degrees, about the axis);
 --     SwingAngle (number): the angle it opens to (degrees, signed);
---   * or SlideVector (Vector3) for sliding doors: the offset when open.
+--   * or SlideOffset (Vector3) for drawers and sliding doors: the offset when open, in the
+--     space of the PrimaryPart.
+-- Older doors may carry world-space HingeCFrame / SlideVector instead; they still work but
+-- break when the model is moved, so new doors use the offsets.
 -- Doors without these (vehicle doors, the escape gate) are ignored.
 -- Two leaves of a double door (same parent, vertical hinges, closed leaves meeting between
 -- the hinges) share one prompt and move together.
 -- PromptLabel (string, optional) sets the prompt's object text (Fridge, Drawer...).
 -- Locked = true keeps a door shut (the key system clears it via DoorSystem.setLocked).
+-- KeyId (string, optional) on a locked door: a survivor carrying a Tool with the same KeyId
+-- attribute (in the hand or the backpack) unlocks it for good with the prompt. One key can
+-- open several doors that share a KeyId.
 -- The server owns the state; the attribute Open on the model replicates it.
 
 local RunService = game:GetService("RunService")
@@ -29,6 +37,7 @@ type Door = {
 	open: boolean,
 	t: number,
 	group: { Door }, -- leaves that move together (just this door for a single one)
+	hinge: CFrame?, -- world hinge at build time (nil for sliding doors)
 	width: number, -- reach of the leaf from its hinge line (0 for sliding doors)
 	closedCentre: Vector3,
 	lastUse: number,
@@ -45,9 +54,31 @@ local function numberAttr(inst: Instance, name: string, fallback: number): numbe
 	return if typeof(v) == "number" then v else fallback
 end
 
-local function isHatch(model: Model): boolean
+-- World hinge of a door: HingeOffset relative to the PrimaryPart, else the old HingeCFrame.
+local function hingeOf(model: Model): CFrame?
+	local offset = model:GetAttribute("HingeOffset")
+	local primary = model.PrimaryPart
+	if typeof(offset) == "CFrame" and primary then
+		return primary.CFrame * offset
+	end
 	local h = model:GetAttribute("HingeCFrame")
-	return typeof(h) == "CFrame" and math.abs(h.UpVector.Y) < 0.9
+	return if typeof(h) == "CFrame" then h else nil
+end
+
+-- World slide of a door: SlideOffset relative to the PrimaryPart, else the old SlideVector.
+local function slideOf(model: Model): Vector3?
+	local offset = model:GetAttribute("SlideOffset")
+	local primary = model.PrimaryPart
+	if typeof(offset) == "Vector3" and primary then
+		return primary.CFrame:VectorToWorldSpace(offset)
+	end
+	local v = model:GetAttribute("SlideVector")
+	return if typeof(v) == "Vector3" then v else nil
+end
+
+local function isHatch(door: Door): boolean
+	local h = door.hinge
+	return h ~= nil and math.abs(h.UpVector.Y) < 0.9
 end
 
 local function updatePrompt(door: Door)
@@ -96,9 +127,9 @@ local function build(model: Model): Door?
 	if doors[model] or model:GetAttribute("Openable") ~= true then
 		return nil
 	end
-	local hinge = model:GetAttribute("HingeCFrame")
-	local slide = model:GetAttribute("SlideVector")
-	if typeof(hinge) ~= "CFrame" and typeof(slide) ~= "Vector3" then
+	local hinge = hingeOf(model)
+	local slide = slideOf(model)
+	if hinge == nil and slide == nil then
 		return nil
 	end
 	local parts: { BasePart } = {}
@@ -164,6 +195,7 @@ local function build(model: Model): Door?
 		open = startOpen,
 		t = if startOpen then 1 else 0,
 		group = {},
+		hinge = hinge,
 		width = width,
 		closedCentre = centre,
 		lastUse = 0,
@@ -178,9 +210,9 @@ local function isLeafPair(a: Door, b: Door): boolean
 	if a.model.Parent ~= b.model.Parent then
 		return false
 	end
-	local ha = a.model:GetAttribute("HingeCFrame")
-	local hb = b.model:GetAttribute("HingeCFrame")
-	if typeof(ha) ~= "CFrame" or typeof(hb) ~= "CFrame" then
+	local ha = a.hinge
+	local hb = b.hinge
+	if ha == nil or hb == nil then
 		return false
 	end
 	if math.abs(ha.UpVector.Y) < 0.9 or math.abs(hb.UpVector.Y) < 0.9 then
@@ -202,6 +234,20 @@ local function isLeafPair(a: Door, b: Door): boolean
 	return true
 end
 
+-- True when the player carries a Tool whose KeyId attribute matches (held or in the backpack).
+local function hasKey(player: Player, keyId: string): boolean
+	for _, container in { player.Character, player:FindFirstChildOfClass("Backpack") } do
+		if container then
+			for _, item in container:GetChildren() do
+				if item:IsA("Tool") and item:GetAttribute("KeyId") == keyId then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function toggle(lead: Door, player: Player, anchor: BasePart)
 	local now = os.clock()
 	if now - lead.lastUse < COOLDOWN then
@@ -218,6 +264,13 @@ local function toggle(lead: Door, player: Player, anchor: BasePart)
 	lead.lastUse = now
 	for _, leaf in lead.group do
 		if leaf.model:GetAttribute("Locked") == true then
+			local keyId = leaf.model:GetAttribute("KeyId")
+			if typeof(keyId) == "string" and hasKey(player, keyId) then
+				for _, other in lead.group do
+					other.model:SetAttribute("Locked", false)
+				end
+				break
+			end
 			updatePrompt(lead)
 			return
 		end
@@ -241,7 +294,7 @@ local function attachPrompt(lead: Door)
 	local label = lead.model:GetAttribute("PromptLabel")
 	prompt.ObjectText = if typeof(label) == "string"
 		then label
-		elseif isHatch(lead.model) then "Hatch"
+		elseif isHatch(lead) then "Hatch"
 		elseif lead.model.Name:find("Gate") then "Gate"
 		elseif lead.model.Name:find("Cabinet") then "Cabinet"
 		else "Door"

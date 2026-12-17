@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Paper specks -->
+    <filter id="specks" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.20  0 0 0 0 0.10  0 0 0 1.6 -0.75"/>
+    </filter>
+    <!-- Large stains -->
+    <filter id="stains" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="4" seed="11"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.28  0 0 0 0 0.12  0 0 0 1.5 -0.62"/>
+    </filter>
+    <!-- Hand-drawn wobble -->
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="roughRed" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="9"/>
+      <feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+      <stop offset="55%" stop-color="#5a3a1a" stop-opacity="0"/>
+      <stop offset="88%" stop-color="#5a3a1a" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#3a2410" stop-opacity="0.75"/>
+    </radialGradient>
+    <pattern id="trees" width="30" height="26" patternUnits="userSpaceOnUse">
+      <path d="M4 20 L9 7 L14 20 M9 20 L9 23" fill="none" stroke="#2b2117" stroke-width="1.4"/>
+      <path d="M18 11 L22 1 L26 11 M22 11 L22 13" fill="none" stroke="#2b2117" stroke-width="1.2"/>
+    </pattern>
+    <pattern id="treesDense" width="18" height="16" patternUnits="userSpaceOnUse">
+      <path d="M2 13 L6 3 L10 13" fill="none" stroke="#2b2117" stroke-width="1.5"/>
+      <path d="M11 7 L14 0 L17 7" fill="none" stroke="#2b2117" stroke-width="1.3"/>
+    </pattern>
+    <symbol id="fp" viewBox="-7 -12 14 24">
+      <ellipse cx="0" cy="3" rx="3.6" ry="7.5"/>
+      <circle cx="-3" cy="-7.5" r="1.3"/><circle cx="-1" cy="-8.8" r="1.3"/>
+      <circle cx="1.3" cy="-8.8" r="1.3"/><circle cx="3.4" cy="-7.4" r="1.2"/>
+    </symbol>
+  </defs>
+
+  <!-- Paper -->
+  <rect width="1024" height="1024" fill="#d8c49a"/>
+  <rect width="1024" height="1024" filter="url(#stains)" opacity="0.55"/>
+
+  <!-- ===== MAP (karta.svg coordinates, 1122 x 1122) ===== -->
+  <g transform="translate(70,118) scale(0.786)">
+    <g filter="url(#rough)">
+      <!-- forest everywhere, denser at the border -->
+      <rect x="0" y="0" width="1122" height="1122" fill="url(#trees)" opacity="0.4"/>
+      <path d="M0 0 H1122 V1122 H0 Z M60 60 V1062 H1062 V60 Z" fill="url(#treesDense)" fill-rule="evenodd" opacity="0.8"/>
+
+      <!-- clearings -->
+      <g fill="#d8c49a">
+        <circle cx="561" cy="590" r="70"/><circle cx="561" cy="175" r="62"/><circle cx="255" cy="175" r="75"/>
+        <circle cx="222" cy="470" r="115"/><circle cx="915" cy="215" r="70"/><circle cx="362" cy="880" r="48"/>
+        <circle cx="855" cy="850" r="80"/><circle cx="880" cy="565" r="78"/>
+      </g>
+
+      <!-- plateau cliff -->
+      <path d="M 760 60 Q 860 230 1062 300" fill="none" stroke="#2b2117" stroke-width="2.2"/>
+      <path d="M 760 60 Q 860 230 1062 300" fill="none" stroke="#2b2117" stroke-width="9" stroke-dasharray="1.5 7" transform="translate(4,8)"/>
+
+      <!-- river -->
+      <path d="M 893 236 C 860 320, 800 360, 770 420 S 690 520, 680 600 S 660 720, 620 790 S 520 900, 450 980 S 330 1080, 300 1122"
+            fill="none" stroke="#2b2117" stroke-width="20" stroke-linecap="round"/>
+      <path d="M 893 236 C 860 320, 800 360, 770 420 S 690 520, 680 600 S 660 720, 620 790 S 520 900, 450 980 S 330 1080, 300 1122"
+            fill="none" stroke="#9fb0ad" stroke-width="15" stroke-linecap="round"/>
+      <path d="M 885 260 C 850 330, 800 370, 775 425 S 698 520, 688 600" fill="none" stroke="#2b2117" stroke-width="1" stroke-dasharray="6 9" opacity="0.6"/>
+      <path d="M 655 700 C 640 760, 600 820, 560 860 S 480 950, 430 1000" fill="none" stroke="#2b2117" stroke-width="1" stroke-dasharray="6 9" opacity="0.6"/>
+
+      <!-- road -->
+      <g fill="none" stroke="#2b2117" stroke-width="1.8">
+        <path d="M 586 606 C 626 674, 641 704, 651 716 C 696 774, 786 824, 831 846 L 1036 894 L 1122 899"/>
+        <path d="M 596 616 C 636 684, 651 714, 661 726 C 706 784, 796 834, 841 856 L 1046 904 L 1122 909"/>
+      </g>
+
+      <!-- trails -->
+      <g fill="none" stroke="#2b2117" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round">
+        <path d="M 561 530 C 540 450, 585 330, 561 238"/>
+        <path d="M 500 585 C 430 560, 330 540, 300 530"/>
+        <path d="M 535 650 C 480 720, 420 800, 390 840"/>
+        <path d="M 330 845 C 290 760, 250 650, 240 585"/>
+        <path d="M 610 560 C 680 520, 720 482, 745 466 C 790 420, 840 330, 870 280"/>
+        <path d="M 620 170 C 700 150, 800 170, 860 200"/>
+        <path d="M 392 896 C 440 930, 480 952, 505 962 C 600 952, 720 905, 790 880"/>
+        <path d="M 752 470 C 785 495, 805 510, 815 520"/>
+        <path d="M 885 643 C 880 700, 870 725, 862 770"/>
+        <path d="M 499 175 C 420 172, 380 168, 330 168"/>
+        <path d="M 215 352 C 222 320, 232 295, 240 250"/>
+      </g>
+
+      <!-- bridges + ford -->
+      <g stroke="#2b2117" stroke-width="2.5">
+        <path d="M 728 446 L 760 470 M 734 438 L 766 462"/>
+        <path d="M 640 716 L 672 730 M 644 707 L 676 721"/>
+      </g>
+      <path d="M 470 945 L 540 980" stroke="#2b2117" stroke-width="2" stroke-dasharray="3 4"/>
+
+      <!-- 1 camp: tents, fire, wrecked van -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <path d="M 520 575 L 532 553 L 544 575 Z"/><path d="M 585 560 L 597 538 L 609 560 Z"/>
+        <path d="M 592 615 L 604 593 L 616 615 Z"/>
+        <path d="M 556 590 l 10 6 M 566 590 l -10 6 M 561 586 v 13"/>
+        <rect x="523" y="602" width="34" height="16" rx="2" transform="rotate(-15 540 610)"/>
+        <path d="M 527 600 L 554 620 M 554 600 L 527 620" transform="rotate(-15 540 610)"/>
+      </g>
+
+      <!-- 2 ranger station -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <rect x="540" y="160" width="42" height="28"/><path d="M 536 160 L 561 141 L 586 160"/>
+        <path d="M 556 188 v -12 h 10 v 12"/>
+      </g>
+
+      <!-- 7 radio tower + helipad -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <path d="M 207 215 L 226 118 L 245 215"/>
+        <path d="M 211 196 L 241 196 M 215 175 L 237 175 M 219 155 L 233 155 M 222 137 L 230 137"/>
+        <path d="M 211 196 L 237 175 L 215 175 L 233 155 L 219 155 L 230 137"/>
+        <path d="M 226 118 v -12 M 216 103 q 10 -8 20 0 M 211 96 q 15 -13 30 0"/>
+        <rect x="252" y="200" width="20" height="14"/>
+        <circle cx="305" cy="160" r="22"/>
+        <path d="M 297 150 v 20 M 313 150 v 20 M 297 160 h 16" stroke-width="2.5"/>
+      </g>
+
+      <!-- 4 village + church + graves -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <rect x="176" y="504" width="26" height="20"/><path d="M 172 504 L 189 490 L 206 504"/>
+        <rect x="236" y="512" width="26" height="20"/><path d="M 232 512 L 249 498 L 266 512"/>
+        <rect x="190" y="556" width="24" height="18"/><path d="M 186 556 L 202 543 L 218 556"/>
+        <rect x="252" y="560" width="30" height="18"/><path d="M 248 560 L 267 547 L 286 560"/>
+        <circle cx="228" cy="540" r="5"/>
+        <rect x="200" y="380" width="30" height="34"/><path d="M 196 380 L 215 360 L 234 380"/>
+        <path d="M 215 360 v -20 M 207 348 h 16" stroke-width="2.5"/>
+        <path d="M 140 380 v12 M 135 385 h10 M 160 400 v12 M 155 405 h10 M 140 415 v12 M 135 420 h10 M 162 368 v12 M 157 373 h10 M 120 397 v12 M 115 402 h10"/>
+      </g>
+
+      <!-- 6 cabin -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <rect x="346" y="868" width="32" height="24"/><path d="M 342 868 L 362 852 L 382 868"/>
+        <path d="M 370 858 v -10 h 6 v 14"/>
+      </g>
+
+      <!-- 3 sawmill -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <rect x="815" y="820" width="64" height="32"/><path d="M 815 820 L 847 806 L 879 820"/>
+        <circle cx="897" cy="836" r="5"/><circle cx="909" cy="836" r="5"/><circle cx="921" cy="836" r="5"/>
+        <circle cx="903" cy="826" r="5"/><circle cx="915" cy="826" r="5"/><circle cx="909" cy="816" r="5"/>
+        <rect x="1012" y="882" width="30" height="16" rx="3"/>
+      </g>
+
+      <!-- 8 trailers -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <rect x="826" y="524" width="40" height="15" rx="6"/><rect x="884" y="514" width="40" height="15" rx="6"/>
+        <rect x="838" y="588" width="40" height="15" rx="6" transform="rotate(12 858 595)"/>
+        <rect x="900" y="574" width="40" height="15" rx="6" transform="rotate(-8 920 581)"/>
+        <circle cx="872" cy="560" r="8"/><path d="M 867 568 l -3 12 M 877 568 l 3 12"/>
+      </g>
+
+      <!-- 5 falls + cave + totems -->
+      <g fill="none" stroke="#2b2117" stroke-width="2">
+        <path d="M 882 226 q 4 14 0 28 M 892 226 q 4 14 0 28 M 902 226 q 4 14 0 28"/>
+        <path d="M 912 200 q 23 -28 46 0" stroke-width="3"/>
+        <path d="M 862 160 v -22 M 856 142 h 12 M 986 250 v -22 M 980 232 h 12 M 990 166 v -22 M 984 148 h 12 M 848 286 v -22 M 842 268 h 12"/>
+      </g>
+      <path d="M 916 200 q 19 -22 38 0 Z" fill="#2b2117"/>
+
+      <!-- labels -->
+      <g font-family="'Ink Free','Segoe Print','Comic Sans MS',cursive" fill="#2b2117" font-weight="700">
+        <text x="452" y="660" font-size="26">CAMP</text>
+        <text x="604" y="208" font-size="24">RANGER STN.</text>
+        <text x="150" y="268" font-size="24">RADIO TOWER</text>
+        <text x="110" y="625" font-size="26">OLD VILLAGE</text>
+        <text x="243" y="378" font-size="20">church</text>
+        <text x="955" y="320" font-size="26">FALLS</text>
+        <text x="300" y="935" font-size="24">CABIN</text>
+        <text x="810" y="900" font-size="26">SAWMILL</text>
+        <text x="900" y="640" font-size="24">TRAILERS</text>
+        <text x="1000" y="935" font-size="22">EXIT →</text>
+      </g>
+    </g>
+
+    <!-- ===== Hunter's red marker ===== -->
+    <g filter="url(#roughRed)" stroke="#a8231b" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+      <!-- lair circled twice -->
+      <ellipse cx="935" cy="190" rx="58" ry="40" stroke-width="5"/>
+      <ellipse cx="932" cy="193" rx="66" ry="46" stroke-width="3" transform="rotate(-6 932 193)"/>
+      <!-- his routes -->
+      <path d="M 895 225 C 860 290, 815 370, 765 440 C 720 500, 665 535, 625 548" stroke-width="5" stroke-dasharray="16 12"/>
+      <path d="M 880 168 C 800 130, 700 130, 625 158" stroke-width="5" stroke-dasharray="16 12"/>
+      <path d="M 960 240 C 950 330, 930 420, 905 505 M 905 610 C 895 680, 880 740, 870 790" stroke-width="5" stroke-dasharray="16 12"/>
+      <path d="M 500 200 C 420 250, 330 300, 255 360" stroke-width="4" stroke-dasharray="10 12"/>
+      <!-- arrow heads -->
+      <path d="M 640 532 L 622 549 L 646 556" stroke-width="5"/>
+      <path d="M 642 145 L 624 159 L 646 168" stroke-width="5"/>
+      <path d="M 857 772 L 869 793 L 884 773" stroke-width="5"/>
+      <!-- sightings -->
+      <path d="M 640 470 l 22 22 M 662 470 l -22 22" stroke-width="5"/>
+      <path d="M 330 440 l 22 22 M 352 440 l -22 22" stroke-width="5"/>
+      <path d="M 960 690 l 22 22 M 982 690 l -22 22" stroke-width="5"/>
+    </g>
+
+    <!-- footprints -->
+    <g fill="#a8231b" opacity="0.85">
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(842 318) rotate(-152)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(828 345) rotate(-148)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(700 505) rotate(-120)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(682 522) rotate(-115)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(760 128) rotate(-95)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(738 140) rotate(-92)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(935 420) rotate(165)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(920 446) rotate(168)"/>
+      <use href="#fp" xlink:href="#fp" x="-7" y="-12" width="14" height="24" transform="translate(390 280) rotate(-125)"/>
+    </g>
+
+    <!-- red notes -->
+    <g font-family="'Ink Free','Segoe Print','Comic Sans MS',cursive" fill="#a8231b" font-weight="700">
+      <text x="985" y="150" font-size="38" transform="rotate(-8 985 150)">LAIR?</text>
+      <text x="585" y="418" font-size="24" transform="rotate(-6 585 418)">he watches</text>
+      <text x="605" y="444" font-size="24" transform="rotate(-6 605 444)">the camp</text>
+      <text x="990" y="740" font-size="20">10/21</text>
+      <text x="300" y="490" font-size="20">10/14</text>
+      <text x="410" y="1050" font-size="26" transform="rotate(-4 410 1050)">tracks lost at river</text>
+    </g>
+  </g>
+
+  <!-- Title -->
+  <g font-family="'Ink Free','Segoe Print','Comic Sans MS',cursive" font-weight="700">
+    <text x="70" y="82" font-size="44" fill="#2b2117" transform="rotate(-1.5 70 82)">SASQUATCH ACTIVITY</text>
+    <text x="74" y="106" font-size="20" fill="#4a3a28">field map, fall '98</text>
+    <text x="690" y="84" font-size="30" fill="#a8231b" transform="rotate(4 690 84)">DON'T GO AT NIGHT</text>
+  </g>
+
+  <!-- compass -->
+  <g transform="translate(940,960) rotate(6)" font-family="'Ink Free','Segoe Print',cursive" fill="none" stroke="#2b2117" stroke-width="2">
+    <path d="M 0 -34 L 7 0 L 0 34 L -7 0 Z"/>
+    <path d="M 0 -34 L 7 0 L 0 0 Z" fill="#2b2117"/>
+    <path d="M -26 0 H 26"/>
+    <text x="-7" y="-40" font-size="22" font-weight="700" fill="#2b2117" stroke="none">N</text>
+  </g>
+
+  <!-- coffee ring -->
+  <g fill="none" stroke="#6b4422">
+    <ellipse cx="168" cy="872" rx="74" ry="70" stroke-width="7" opacity="0.22"/>
+    <ellipse cx="170" cy="874" rx="66" ry="62" stroke-width="2" opacity="0.18"/>
+  </g>
+
+  <!-- folds -->
+  <g opacity="0.22">
+    <line x1="512" y1="0" x2="512" y2="1024" stroke="#f3e6c8" stroke-width="3"/>
+    <line x1="515" y1="0" x2="515" y2="1024" stroke="#5a3a1a" stroke-width="2"/>
+    <line x1="0" y1="512" x2="1024" y2="512" stroke="#f3e6c8" stroke-width="3"/>
+    <line x1="0" y1="515" x2="1024" y2="515" stroke="#5a3a1a" stroke-width="2"/>
+  </g>
+
+  <!-- specks, vignette -->
+  <rect width="1024" height="1024" filter="url(#specks)" opacity="0.5"/>
+  <rect width="1024" height="1024" fill="url(#vignette)"/>
+
+  <!-- tape -->
+  <rect x="-30" y="26" width="150" height="40" fill="#efe3c2" opacity="0.55" transform="rotate(-38 45 46)"/>
+  <rect x="905" y="26" width="150" height="40" fill="#efe3c2" opacity="0.55" transform="rotate(38 980 46)"/>
+</svg>
