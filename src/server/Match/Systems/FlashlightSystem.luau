@@ -28,6 +28,7 @@ local FlashlightSystem = {}
 
 local remote: RemoteEvent
 local template: Model?
+local upgrade: Model?
 local states: { [Player]: State } = {}
 
 local function stateFor(player: Player): State
@@ -59,17 +60,35 @@ local function turnOff(character: Model)
 	character:SetAttribute("FlashlightOn", false)
 end
 
-local function turnOn(character: Model)
+local function turnOn(player: Player, character: Model)
 	local arm = character:FindFirstChild("Left Arm")
-	if not template or not arm or not arm:IsA("BasePart") then
+	-- Set by the server when the player equips the purchased replacement.
+	local selected = if player:GetAttribute("FlashlightUpgrade") == true and upgrade
+		then upgrade
+		else template
+	if not selected or not arm or not arm:IsA("BasePart") then
 		return
 	end
-	local held = template:Clone()
+	local held = selected:Clone()
 	held.Name = MODEL_NAME
 	local handle = held:FindFirstChild("Handle")
 	if not handle or not handle:IsA("BasePart") then
 		held:Destroy()
 		return
+	end
+	if selected == upgrade then
+		for _, part in held:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = false
+				part.CanCollide = false
+				part.CanTouch = false
+				part.CanQuery = false
+				part.Massless = true
+			elseif part:IsA("SpotLight") then
+				part.Brightness = 13
+				part.Angle = 65
+			end
+		end
 	end
 	held:PivotTo(arm.CFrame * GRIP)
 	local weld = Instance.new("Weld")
@@ -96,7 +115,7 @@ local function onRequest(player: Player, action: unknown, value: unknown)
 		if character:GetAttribute("FlashlightOn") == true then
 			turnOff(character)
 		else
-			turnOn(character)
+			turnOn(player, character)
 		end
 	elseif action == "Aim" then
 		if typeof(value) ~= "number" or value ~= value or math.abs(value) == math.huge then
@@ -130,6 +149,15 @@ function FlashlightSystem.init()
 
 	local assets = ServerStorage:FindFirstChild("ItemAssets")
 	local found = assets and assets:FindFirstChild("Flashlight")
+	local pro = assets and assets:FindFirstChild("FlashlightPro")
+	if
+		pro
+		and pro:IsA("Model")
+		and pro:FindFirstChild("Handle")
+		and pro:FindFirstChildWhichIsA("SpotLight", true)
+	then
+		upgrade = pro
+	end
 	if found and found:IsA("Model") then
 		template = found
 	else

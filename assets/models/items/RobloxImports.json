@@ -1,0 +1,141 @@
+[
+  {
+    "name": "AmmoPistol",
+    "operation": "a4789ad6-1a4e-4660-affd-992353473af1",
+    "targetStuds": 0.44,
+    "status": "Previous packaging only. Do not reuse. Field version local."
+  },
+  {
+    "name": "AmmoShotgun",
+    "operation": "dd42f336-1dbf-476b-a47e-cf3fd6098166",
+    "targetStuds": 0.48,
+    "status": "Previous packaging only. Do not reuse. Field version local. Warning on FEDERAL color map."
+  },
+  {
+    "name": "Antenna",
+    "operation": "0566c3b6-dc7e-4439-850a-f0caa5aca1a7",
+    "targetStuds": 2
+  },
+  {
+    "name": "AntennaCable",
+    "operation": "c4699422-0b81-43fe-8e57-986b0928be17",
+    "targetStuds": 1
+  },
+  {
+    "name": "Bandage",
+    "operation": "3b3ee949-ebba-4e9f-808e-c333e5f205cf",
+    "targetStuds": 0.34
+  },
+  {
+    "name": "Battery",
+    "operation": "33cc32fa-9740-492b-9dee-f2dae6553637",
+    "targetStuds": 0.22
+  },
+  {
+    "name": "BearTrap",
+    "operation": "55333b23-c34c-44c8-b568-60351fbb604f",
+    "targetStuds": 1.65
+  },
+  {
+    "name": "BoltCutters",
+    "status": "Unknown - check before retry",
+    "targetStuds": 2.65
+  },
+  {
+    "name": "Camcorder",
+    "status": "403 User is moderated",
+    "targetStuds": 0.8
+  },
+  {
+    "name": "Camera",
+    "targetStuds": 0.65
+  },
+  {
+    "name": "CarBattery",
+    "targetStuds": 1.05
+  },
+  {
+    "name": "FirstAidKit",
+    "targetStuds": 1
+  },
+  {
+    "name": "FlareGun",
+    "targetStuds": 0.95
+  },
+  {
+    "name": "FlashlightPro",
+    "operation": "9457be22-80d7-41f8-9ac6-201544cf5e6b",
+    "assetId": "120307697643631",
+    "colorMap": "75071115098795",
+    "status": "Approved",
+    "targetStuds": 1.65
+  },
+  {
+    "name": "FuelCan",
+    "targetStuds": 1.7
+  },
+  {
+    "name": "FuseBox",
+    "targetStuds": 1
+  },
+  {
+    "name": "Keys",
+    "targetStuds": 0.75
+  },
+  {
+    "name": "Knife",
+    "targetStuds": 1
+  },
+  {
+    "name": "MotorOil",
+    "targetStuds": 0.87
+  },
+  {
+    "name": "PepperSpray",
+    "targetStuds": 0.5
+  },
+  {
+    "name": "Radio",
+    "targetStuds": 1.9
+  },
+  {
+    "name": "Revolver",
+    "targetStuds": 1.05
+  },
+  {
+    "name": "Shotgun",
+    "targetStuds": 3.75
+  },
+  {
+    "name": "ShotgunShell",
+    "targetStuds": 0.28
+  },
+  {
+    "name": "Shovel",
+    "targetStuds": 3.6
+  },
+  {
+    "name": "SmokeGrenade",
+    "targetStuds": 0.55
+  },
+  {
+    "name": "SparkPlug",
+    "targetStuds": 0.36
+  },
+  {
+    "name": "SteeringWheel",
+    "targetStuds": 1.35
+  },
+  {
+    "name": "WalkieTalkie",
+    "targetStuds": 0.8
+  },
+  {
+    "name": "Wheel",
+    "targetStuds": 2.46
+  },
+  {
+    "name": "RadioBoard",
+    "targetStuds": 0.76
+  }
+]
