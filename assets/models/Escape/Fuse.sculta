@@ -1,0 +1,6 @@
+Body = cyl(.093,.53,segs=16) | smooth(angle=35) | mat("Ceramic",color=(.92,.83,.62))
+Band = cyl(.095,.12,segs=16) | mat("Grip",color=(0.73,0.185,0.056))
+CapA = cyl(.108,.14,segs=16,z0=.2) | bevel(all,.009) | mat("Metal",color=(0.64,0.66,0.63),metallic=0.65)
+CapB = cyl(.108,.14,segs=16,z0=-.34) | bevel(all,.009) | mat("Metal",color=(0.64,0.66,0.63),metallic=0.65)
+RimA = cyl(.113,.022,segs=16,z0=.213) | mat("Rubber",color=(0.105,0.112,0.12))
+RimB = cyl(.113,.022,segs=16,z0=-.235) | mat("Rubber",color=(0.105,0.112,0.12))
