@@ -75,6 +75,14 @@ local function makeLamp(model, body, lens)
 	model.PrimaryPart = grip
 end
 
+local colors = {
+	Antenna_1 = Color3.fromRGB(181, 181, 181),
+	Antenna_12 = Color3.fromRGB(214, 214, 214),
+	RadioBoard_2 = Color3.fromRGB(36, 40, 42),
+	RadioBoard_22 = Color3.fromRGB(211, 205, 189),
+	RadioBoard_23 = Color3.fromRGB(173, 134, 89),
+}
+
 local function build(name, src, length)
 	local model = Instance.new("Model")
 	model.Name = name
@@ -126,6 +134,16 @@ for name, length in sizes do
 	local src = assets:FindFirstChild("BFImport_" .. name)
 	if src and src:IsA("Model") and not assets:FindFirstChild(name) then
 		build(name, src, length)
+	end
+end
+for _, name in { "Antenna", "RadioBoard" } do
+	local model = assets:FindFirstChild(name)
+	if model then
+		for _, p in model:GetChildren() do
+			if colors[p.Name] then
+				p.Color = colors[p.Name]
+			end
+		end
 	end
 end
 game:GetService("ChangeHistoryService"):SetWaypoint("Prepare Bigfoot item templates")

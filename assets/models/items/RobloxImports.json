@@ -1,141 +1,354 @@
 [
   {
     "name": "AmmoPistol",
-    "operation": "a4789ad6-1a4e-4660-affd-992353473af1",
     "targetStuds": 0.44,
-    "status": "Previous packaging only. Do not reuse. Field version local."
+    "status": "In Match",
+    "previousAsset": "112925427041757",
+    "previousOperation": "a4789ad6-1a4e-4660-affd-992353473af1",
+    "assetId": "119688091606586",
+    "images": [
+      "92990926049259"
+    ],
+    "operation": "a73b15e8-0bd3-42d2-93b9-f3c56e0dffcf"
   },
   {
     "name": "AmmoShotgun",
-    "operation": "dd42f336-1dbf-476b-a47e-cf3fd6098166",
     "targetStuds": 0.48,
-    "status": "Previous packaging only. Do not reuse. Field version local. Warning on FEDERAL color map."
+    "status": "In Match",
+    "previousAsset": "120071111695950",
+    "previousOperation": "dd42f336-1dbf-476b-a47e-cf3fd6098166",
+    "assetId": "117801916922480",
+    "images": [
+      "88183325206777"
+    ],
+    "operation": "c545bb4b-b877-41ea-8124-097034fa785a"
   },
   {
     "name": "Antenna",
     "operation": "0566c3b6-dc7e-4439-850a-f0caa5aca1a7",
-    "targetStuds": 2
+    "targetStuds": 2,
+    "assetId": "97895148293979",
+    "images": [],
+    "status": "In Match"
   },
   {
     "name": "AntennaCable",
     "operation": "c4699422-0b81-43fe-8e57-986b0928be17",
-    "targetStuds": 1
+    "targetStuds": 1,
+    "assetId": "115441765369105",
+    "images": [
+      "74691260804990",
+      "91137173118455",
+      "91227220930983",
+      "127606951266944"
+    ],
+    "status": "In Match"
   },
   {
     "name": "Bandage",
     "operation": "3b3ee949-ebba-4e9f-808e-c333e5f205cf",
-    "targetStuds": 0.34
+    "targetStuds": 0.34,
+    "assetId": "122401185061569",
+    "images": [
+      "72916597344010",
+      "139782777503833",
+      "96020390191280",
+      "92463690001086"
+    ],
+    "status": "In Match"
   },
   {
     "name": "Battery",
     "operation": "33cc32fa-9740-492b-9dee-f2dae6553637",
-    "targetStuds": 0.22
+    "targetStuds": 0.22,
+    "assetId": "140349141030866",
+    "images": [
+      "127634023769127"
+    ],
+    "status": "In Match"
   },
   {
     "name": "BearTrap",
     "operation": "55333b23-c34c-44c8-b568-60351fbb604f",
-    "targetStuds": 1.65
+    "targetStuds": 1.65,
+    "assetId": "89158630047051",
+    "images": [
+      "128259773456549",
+      "98934190503299",
+      "123564067409988",
+      "126544101648575"
+    ],
+    "status": "In Match"
   },
   {
     "name": "BoltCutters",
-    "status": "Unknown - check before retry",
-    "targetStuds": 2.65
+    "status": "In Match",
+    "targetStuds": 2.65,
+    "assetId": "131785365672096",
+    "images": [
+      "117807076490246",
+      "84650580779953",
+      "105379097551263",
+      "93021954191349"
+    ],
+    "operation": "29174a96-6fa1-4504-af42-bdfc051668ce"
   },
   {
     "name": "Camcorder",
-    "status": "403 User is moderated",
-    "targetStuds": 0.8
+    "status": "In Match",
+    "targetStuds": 0.8,
+    "assetId": "100476266157034",
+    "images": [
+      "125123500575973"
+    ],
+    "operation": "4507e1e7-8a5d-4ef5-97ad-31e1cc61a180"
   },
   {
     "name": "Camera",
-    "targetStuds": 0.65
+    "targetStuds": 0.65,
+    "assetId": "92022550753409",
+    "images": [
+      "109022005436231",
+      "99697118980851",
+      "127202583507153"
+    ],
+    "status": "In Match",
+    "operation": "a519965f-acc4-40ec-878c-edf6339cdfb1"
   },
   {
     "name": "CarBattery",
-    "targetStuds": 1.05
+    "targetStuds": 1.05,
+    "assetId": "116448325441606",
+    "images": [
+      "78745021561740"
+    ],
+    "status": "In Match",
+    "operation": "bdd16f05-e803-49f4-aac1-db08f0b76507"
   },
   {
     "name": "FirstAidKit",
-    "targetStuds": 1
+    "targetStuds": 1,
+    "assetId": "88224895734969",
+    "images": [
+      "76728711602259"
+    ],
+    "status": "In Match",
+    "operation": "a92dec0e-ccc0-426a-81c3-1db2d8a17f1f"
   },
   {
     "name": "FlareGun",
-    "targetStuds": 0.95
+    "targetStuds": 0.95,
+    "status": "Manual_5"
   },
   {
     "name": "FlashlightPro",
     "operation": "9457be22-80d7-41f8-9ac6-201544cf5e6b",
     "assetId": "120307697643631",
     "colorMap": "75071115098795",
-    "status": "Approved",
-    "targetStuds": 1.65
+    "status": "In Match",
+    "targetStuds": 1.65,
+    "images": [
+      "75071115098795",
+      "119091462793599",
+      "137297757920732",
+      "111292670101784"
+    ]
   },
   {
     "name": "FuelCan",
-    "targetStuds": 1.7
+    "targetStuds": 1.7,
+    "assetId": "71217495645691",
+    "images": [
+      "110987642191008",
+      "101857706508611",
+      "132757962175330",
+      "91807316239594"
+    ],
+    "status": "In Match",
+    "operation": "56336702-ad89-4ca7-ae3e-09256014c867"
   },
   {
     "name": "FuseBox",
-    "targetStuds": 1
+    "targetStuds": 1,
+    "assetId": "98325750732925",
+    "images": [
+      "91449960160355",
+      "81695576940326",
+      "87411731888514",
+      "75630341816784"
+    ],
+    "status": "In Match",
+    "operation": "1e73b59d-c941-40c6-833d-bc77490c90e3"
   },
   {
     "name": "Keys",
-    "targetStuds": 0.75
+    "targetStuds": 0.75,
+    "assetId": "138512850618391",
+    "images": [
+      "97718782341861",
+      "84963011462696",
+      "92172305634637",
+      "125371828527806",
+      "114800953446084",
+      "113971925506736",
+      "130169273051785",
+      "111116627183349",
+      "139515143593641",
+      "115701612762560",
+      "107158219143221",
+      "104567675097432"
+    ],
+    "status": "In Match",
+    "operation": "aed413bb-af6e-4812-bffb-e5b05bc6b04a"
   },
   {
     "name": "Knife",
-    "targetStuds": 1
+    "targetStuds": 1,
+    "status": "Manual_5"
   },
   {
     "name": "MotorOil",
-    "targetStuds": 0.87
+    "targetStuds": 0.87,
+    "assetId": "123429380672895",
+    "images": [
+      "91258422582147"
+    ],
+    "status": "In Match",
+    "operation": "798f4692-a997-4b7c-b957-852dd60b1fa1"
   },
   {
     "name": "PepperSpray",
-    "targetStuds": 0.5
+    "targetStuds": 0.5,
+    "assetId": "140550647368067",
+    "images": [
+      "132641991505466"
+    ],
+    "status": "In Match"
   },
   {
     "name": "Radio",
-    "targetStuds": 1.9
+    "targetStuds": 1.9,
+    "assetId": "133973812165418",
+    "images": [
+      "102756844949928",
+      "109757040798081",
+      "121399720451264",
+      "121649281886113"
+    ],
+    "status": "In Match"
   },
   {
     "name": "Revolver",
-    "targetStuds": 1.05
+    "targetStuds": 1.05,
+    "status": "Manual_5"
   },
   {
     "name": "Shotgun",
-    "targetStuds": 3.75
+    "targetStuds": 3.75,
+    "status": "Manual_5"
   },
   {
     "name": "ShotgunShell",
-    "targetStuds": 0.28
+    "targetStuds": 0.28,
+    "status": "Manual_5"
   },
   {
     "name": "Shovel",
-    "targetStuds": 3.6
+    "targetStuds": 3.6,
+    "assetId": "103916355738683",
+    "images": [
+      "114325871498591",
+      "94375340427195",
+      "116455310877182",
+      "107295326565148"
+    ],
+    "status": "In Match"
   },
   {
     "name": "SmokeGrenade",
-    "targetStuds": 0.55
+    "targetStuds": 0.55,
+    "assetId": "119438743649147",
+    "images": [
+      "104250547308742",
+      "98384599346101",
+      "105697772825032",
+      "77609933069884"
+    ],
+    "status": "In Match"
   },
   {
     "name": "SparkPlug",
-    "targetStuds": 0.36
+    "targetStuds": 0.36,
+    "assetId": "99429526201731",
+    "images": [
+      "106941183624157",
+      "79635443888926",
+      "98934190503299",
+      "93103874667066"
+    ],
+    "status": "In Match"
   },
   {
     "name": "SteeringWheel",
-    "targetStuds": 1.35
+    "targetStuds": 1.35,
+    "assetId": "80794444138923",
+    "images": [
+      "118032835535472",
+      "80902483747018",
+      "125452665696374",
+      "136920713385636",
+      "85527787832922",
+      "138875422264388",
+      "88655563015945",
+      "128554723877429",
+      "88151684003159",
+      "96498746371673",
+      "83058370285807",
+      "118273623913898",
+      "84371797927908",
+      "104035631127104",
+      "88645386620639",
+      "121955143074095",
+      "107013965184680",
+      "99248503119614"
+    ],
+    "status": "In Match"
   },
   {
     "name": "WalkieTalkie",
-    "targetStuds": 0.8
+    "targetStuds": 0.8,
+    "assetId": "75609815729604",
+    "images": [
+      "90510248257444",
+      "121720362865093",
+      "118273623913898",
+      "98660204291718",
+      "79990047829982",
+      "94229446601242",
+      "110732584092691",
+      "96742613302363"
+    ],
+    "status": "In Match"
   },
   {
     "name": "Wheel",
-    "targetStuds": 2.46
+    "targetStuds": 2.46,
+    "assetId": "131208613869348",
+    "images": [
+      "106527809663352",
+      "130282794539652",
+      "112995454490554",
+      "90916422372112"
+    ],
+    "status": "In Match"
   },
   {
     "name": "RadioBoard",
-    "targetStuds": 0.76
+    "targetStuds": 0.76,
+    "assetId": "95258001005292",
+    "images": [
+      "113047853568232"
+    ],
+    "status": "In Match"
   }
 ]
