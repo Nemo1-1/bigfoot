@@ -1,0 +1,1 @@
+cyl(.222,.05) | cut([cyl(.027,.09,at=(.16*cos(i*pi/6),.16*sin(i*pi/6),0)) for i in range(12)])
