@@ -14,7 +14,7 @@ return table.freeze({
 
 	Survivor = table.freeze({
 		MAX_HEALTH = 100,
-		MAX_STAMINA = 100,
+		MAX_STAMINA = 130,
 		INVENTORY_SLOTS = 4,
 
 		-- Movement (SurvivorMovementSystem / SurvivorMovementController). TODO: tune in playtests

@@ -1,7 +1,5 @@
 --!strict
--- Hotbar: Config.Survivor.INVENTORY_SLOTS dark slots at the bottom of the screen, the selected
--- one red with diagonal stripes. Keys 1-4 (any number up to the slot count), click/tap, or
--- gamepad L1/R1 select a slot. The selection is also written to the LocalPlayer attribute
+-- Number keys, click/tap, mouse wheel and gamepad L1/R1 select a slot. The selection is also written to the LocalPlayer attribute
 -- "InventorySlot" so other controllers (use item, show a held item) can read it.
 -- There is no server inventory yet: setItem() only draws an icon; the real item state will come
 -- from the server later and call setItem()/select() from here.
@@ -17,8 +15,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local SLOT_GAP = 0.12 -- gap between slots, in slot widths
 local BOTTOM_MARGIN = 0.03 -- of the screen height
-local HEIGHT_SCALE = 0.09 -- hotbar height, of the screen height (was 0.1, -10% on 2026-12-08)
-local MIN_SIZE = Vector2.new(238, 54) -- keeps it readable on phones
+local HEIGHT_SCALE = 0.09 * 1.1
+local MIN_SIZE = Vector2.new(238, 54) * 1.1
 local ATTRIBUTE = "InventorySlot"
 local NUMBER_KEYS = {
 	Enum.KeyCode.One,
@@ -32,19 +30,17 @@ local NUMBER_KEYS = {
 	Enum.KeyCode.Nine,
 }
 
--- Pixel-art sprites (36x36 px each, uneven worn edges, drawn by hotbar_pixel.html in
--- assets/models/Bigfoot/anim/export/ui, exported at 4x). Plain slot: near-black plate, cream border,
--- corner marks. Selected: muted red with darker diagonal stripes. ResampleMode Pixelated keeps the pixels crisp.
-local IMAGE_SLOT = "rbxassetid://128837264945535"
-local IMAGE_SLOT_SELECTED = "rbxassetid://106302664838071"
-local COLOR_NUMBER = Color3.fromRGB(226, 222, 212)
-
+-- GraphiteCorners.png: four numbered slots and one shared selected plate.
+local ATLAS = "rbxassetid://89901852462843"
+local PLATE_TRANSPARENCY = 0.2
 local FAST = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 type Slot = {
 	button: TextButton,
+	plate: ImageLabel,
 	selectedImage: ImageLabel,
+	number: TextLabel,
 	scale: UIScale,
 	icon: ImageLabel,
 	tweens: { Tween },
@@ -69,13 +65,14 @@ local function stopTweens(slot: Slot)
 	table.clear(slot.tweens)
 end
 
-local function pixelImage(name: string, image: string, zIndex: number): ImageLabel
+local function plateImage(name: string, index: number, zIndex: number): ImageLabel
 	local label = Instance.new("ImageLabel")
 	label.Name = name
-	label.Size = UDim2.fromScale(1, 1)
+	-- Roblox can downsample the uploaded atlas. Crop in normalized coordinates.
+	label.Size = UDim2.fromScale(2172 / 424, 724 / 424)
+	label.Position = UDim2.fromScale(-(8 + (index - 1) * 433) / 424, -146 / 424)
 	label.BackgroundTransparency = 1
-	label.Image = image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.Image = ATLAS
 	label.ScaleType = Enum.ScaleType.Stretch
 	label.ZIndex = zIndex
 	return label
@@ -89,13 +86,16 @@ local function buildSlot(index: number, parent: Instance, width: number): Slot
 	button.LayoutOrder = index
 	button.Size = UDim2.fromScale(width, 1)
 	button.BackgroundTransparency = 1
+	button.ClipsDescendants = true
 	button.BorderSizePixel = 0
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
 
-	pixelImage("Plate", IMAGE_SLOT, 1).Parent = button
-	local selectedImage = pixelImage("PlateSelected", IMAGE_SLOT_SELECTED, 2)
+	local plate = plateImage("Plate", index, 1)
+	plate.ImageTransparency = PLATE_TRANSPARENCY
+	plate.Parent = button
+	local selectedImage = plateImage("PlateSelected", 5, 2)
 	selectedImage.ImageTransparency = 1
 	selectedImage.Parent = button
 
@@ -113,13 +113,14 @@ local function buildSlot(index: number, parent: Instance, width: number): Slot
 
 	local number = Instance.new("TextLabel")
 	number.Name = "Number"
-	number.Position = UDim2.fromScale(0.17, 0.56)
-	number.Size = UDim2.fromScale(0.3, 0.32)
+	number.Position = UDim2.fromScale(0.09, 0.08)
+	number.Size = UDim2.fromScale(0.22, 0.23)
 	number.BackgroundTransparency = 1
 	number.Text = tostring(index)
 	number.TextScaled = true
-	number.Font = Enum.Font.Arcade
-	number.TextColor3 = COLOR_NUMBER
+	number.Font = Enum.Font.PermanentMarker
+	number.TextColor3 = Color3.fromRGB(180, 163, 146)
+	number.TextTransparency = 1
 	number.TextXAlignment = Enum.TextXAlignment.Left
 	number.ZIndex = 4
 	local limit = Instance.new("UITextSizeConstraint")
@@ -131,6 +132,8 @@ local function buildSlot(index: number, parent: Instance, width: number): Slot
 	button.Parent = parent
 	return {
 		button = button,
+		plate = plate,
+		number = number,
 		selectedImage = selectedImage,
 		scale = scale,
 		icon = icon,
@@ -138,17 +141,15 @@ local function buildSlot(index: number, parent: Instance, width: number): Slot
 	}
 end
 
-local function paint(slot: Slot, on: boolean, instant: boolean)
+local function paint(slot: Slot, on: boolean)
 	stopTweens(slot)
-	local fadeGoal = { ImageTransparency = if on then 0 else 1 }
-	local scaleGoal = { Scale = if on then 1.07 else 1 }
-	if instant then
-		slot.selectedImage.ImageTransparency = fadeGoal.ImageTransparency
-		slot.scale.Scale = scaleGoal.Scale
-		return
-	end
-	play(slot, slot.selectedImage, FAST, fadeGoal)
-	play(slot, slot.scale, if on then POP else FAST, scaleGoal)
+	local normal = if on then 1 else PLATE_TRANSPARENCY
+	local active = if on then PLATE_TRANSPARENCY else 1
+	local scale = if on then 1.07 else 1
+	play(slot, slot.plate, FAST, { ImageTransparency = normal })
+	play(slot, slot.selectedImage, FAST, { ImageTransparency = active })
+	play(slot, slot.number, FAST, { TextTransparency = active })
+	play(slot, slot.scale, if on then POP else FAST, { Scale = scale })
 end
 
 -- Selects a slot (1..INVENTORY_SLOTS); 0 deselects.
@@ -158,12 +159,12 @@ function InventoryController.select(index: number)
 	end
 	local previous = slots[selected]
 	if previous then
-		paint(previous, false, false)
+		paint(previous, false)
 	end
 	selected = index
 	local slot = slots[index]
 	if slot then
-		paint(slot, true, false)
+		paint(slot, true)
 	end
 	Players.LocalPlayer:SetAttribute(ATTRIBUTE, selected)
 end
@@ -184,7 +185,8 @@ end
 
 local function cycle(step: number)
 	local count = #slots
-	InventoryController.select((selected - 1 + step) % count + 1)
+	local start = if selected == 0 and step < 0 then 1 else selected
+	InventoryController.select((start - 1 + step) % count + 1)
 end
 
 local function updateVisibility(character: Model?)
@@ -253,7 +255,7 @@ function InventoryController.start()
 	gui = screen
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
+		if processed or not screen.Enabled then
 			return
 		end
 		local index = table.find(NUMBER_KEYS, input.KeyCode)
@@ -263,6 +265,21 @@ function InventoryController.start()
 			cycle(1)
 		elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
 			cycle(-1)
+		end
+	end)
+
+	-- Keep every wheel step, including fast bursts. paint() retargets active tweens.
+	UserInputService.InputChanged:Connect(function(input, processed)
+		if
+			processed
+			or not screen.Enabled
+			or input.UserInputType ~= Enum.UserInputType.MouseWheel
+		then
+			return
+		end
+		local delta = input.Position.Z
+		if delta ~= 0 then
+			cycle(-math.sign(delta) * math.max(1, math.round(math.abs(delta))))
 		end
 	end)
 

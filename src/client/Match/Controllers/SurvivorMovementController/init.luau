@@ -15,7 +15,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+local Reticle = require(script.Reticle)
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -82,9 +82,7 @@ local remote: RemoteEvent? = nil
 local rig: Rig? = nil
 local wantRun = false
 local crouch = false
-local gui: ScreenGui? = nil
-local bar: Frame? = nil
-local fill: Frame? = nil
+local hud: Reticle.Hud? = nil
 
 local LOCOMOTION = { "Idle", "Walk", "WalkLeft", "WalkRight", "Run", "CrouchIdle", "CrouchWalk" }
 
@@ -485,56 +483,6 @@ local function followCamera(current: Rig, dt: number)
 	current.humanoid.CameraOffset = root.CFrame:VectorToObjectSpace(lag)
 end
 
--- Stamina bar ---------------------------------------------------------------------------------
-
-local function buildBar()
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "SurvivorStamina"
-	screen.ResetOnSpawn = false
-	screen.IgnoreGuiInset = true
-	screen.Enabled = false
-	local back = Instance.new("Frame")
-	back.Name = "Bar"
-	back.AnchorPoint = Vector2.new(0.5, 1)
-	back.Position = UDim2.new(0.5, 0, 1, -42)
-	back.Size = UDim2.fromOffset(220, 6)
-	back.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-	back.BackgroundTransparency = 0.4
-	back.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = back
-	local inner = Instance.new("Frame")
-	inner.Name = "Fill"
-	inner.Size = UDim2.fromScale(1, 1)
-	inner.BackgroundColor3 = Color3.fromRGB(205, 205, 195)
-	inner.BorderSizePixel = 0
-	local innerCorner = Instance.new("UICorner")
-	innerCorner.CornerRadius = UDim.new(1, 0)
-	innerCorner.Parent = inner
-	inner.Parent = back
-	back.Parent = screen
-	screen.Parent = player:WaitForChild("PlayerGui")
-	gui, bar, fill = screen, back, inner
-end
-
-local function updateBar(character: Model)
-	if not gui or not fill or not bar then
-		return
-	end
-	local stamina = character:GetAttribute("Stamina")
-	local value = if typeof(stamina) == "number" then stamina else S.MAX_STAMINA
-	local exhausted = character:GetAttribute("Exhausted") == true
-	local show = value < S.MAX_STAMINA - 0.5 or character:GetAttribute("MoveMode") == "Run"
-	gui.Enabled = show
-	TweenService
-		:Create(fill, TweenInfo.new(0.12), { Size = UDim2.fromScale(value / S.MAX_STAMINA, 1) })
-		:Play()
-	fill.BackgroundColor3 = if exhausted
-		then Color3.fromRGB(170, 70, 60)
-		else Color3.fromRGB(205, 205, 195)
-end
-
 -- Input ---------------------------------------------------------------------------------------
 
 local function setRun(on: boolean)
@@ -621,6 +569,9 @@ local function joints(torso: Instance?, names: { string }): { Motor6D }
 end
 
 local function cleanup()
+	if hud then
+		hud.screen.Enabled = false
+	end
 	local current = rig
 	if not current then
 		return
@@ -778,7 +729,13 @@ local function setup(character: Model)
 		end)
 	)
 	local function onAttributes()
-		updateBar(character)
+		if hud then
+			local stamina = character:GetAttribute("Stamina")
+			hud:set(
+				if typeof(stamina) == "number" then stamina / S.MAX_STAMINA else 1,
+				character:GetAttribute("Exhausted") == true
+			)
+		end
 		-- Keep the local flags in step with the server (e.g. exhausted while Shift is held).
 		local mode = character:GetAttribute("MoveMode")
 		if mode == "Crouch" ~= crouch and mode ~= nil then
@@ -794,9 +751,6 @@ local function setup(character: Model)
 	table.insert(
 		current.connections,
 		humanoid.Died:Connect(function()
-			if gui then
-				gui.Enabled = false
-			end
 			cleanup()
 		end)
 	)
@@ -816,7 +770,7 @@ function SurvivorMovementController.start()
 			end
 		end)
 	end
-	buildBar()
+	hud = Reticle.new(player:WaitForChild("PlayerGui"))
 	bindInput()
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(setup, character)
