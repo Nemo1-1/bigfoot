@@ -1,8 +1,7 @@
 --!strict
 -- Number keys, click/tap, mouse wheel and gamepad L1/R1 select a slot. The selection is also written to the LocalPlayer attribute
 -- "InventorySlot" so other controllers (use item, show a held item) can read it.
--- There is no server inventory yet: setItem() only draws an icon; the real item state will come
--- from the server later and call setItem()/select() from here.
+-- The server moves each collected model into a numbered folder under the player.
 -- Hidden for Bigfoot (no inventory) and the default CoreGui backpack is turned off.
 
 local Players = game:GetService("Players")
@@ -42,7 +41,7 @@ type Slot = {
 	selectedImage: ImageLabel,
 	number: TextLabel,
 	scale: UIScale,
-	icon: ImageLabel,
+	icon: ViewportFrame,
 	tweens: { Tween },
 }
 
@@ -99,14 +98,16 @@ local function buildSlot(index: number, parent: Instance, width: number): Slot
 	selectedImage.ImageTransparency = 1
 	selectedImage.Parent = button
 
-	local icon = Instance.new("ImageLabel")
+	local icon = Instance.new("ViewportFrame")
 	icon.Name = "Icon"
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromScale(0.62, 0.62)
+	icon.Size = UDim2.fromScale(0.84, 0.84)
 	icon.BackgroundTransparency = 1
-	icon.ResampleMode = Enum.ResamplerMode.Pixelated
-	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Ambient = Color3.fromRGB(225, 221, 215)
+	icon.LightColor = Color3.fromRGB(65, 62, 58)
+	icon.LightDirection = Vector3.new(-0.6, -1, -0.4)
+	icon.ImageTransparency = 0.10
 	icon.Visible = false
 	icon.ZIndex = 3
 	icon.Parent = button
@@ -173,14 +174,73 @@ function InventoryController.getSelected(): number
 	return selected
 end
 
--- Draws an item icon in a slot (an rbxassetid:// image), or clears it with nil.
-function InventoryController.setItem(index: number, image: string?)
-	local slot = slots[index]
-	if not slot then
+-- Show the broad side, even for thin keys or a rifle lying flat.
+local function renderIcon(icon: ViewportFrame, item: Model?)
+	icon.Visible = false
+	icon:ClearAllChildren()
+	if not item then
 		return
 	end
-	slot.icon.Image = image or ""
-	slot.icon.Visible = image ~= nil
+	local model = item:Clone()
+	local _, size = model:GetBoundingBox()
+	local longest = math.max(size.X, size.Y, size.Z)
+	if longest <= 0 then
+		model:Destroy()
+		return
+	end
+	model:ScaleTo(model:GetScale() * 3 / longest)
+	local box, bounds = model:GetBoundingBox()
+	model:PivotTo(box:ToObjectSpace(model:GetPivot()))
+
+	local front = if bounds.X <= math.min(bounds.Y, bounds.Z)
+		then Vector3.xAxis
+		elseif bounds.Y <= bounds.Z then Vector3.yAxis
+		else Vector3.zAxis
+	local up = if front == Vector3.yAxis then Vector3.zAxis else Vector3.yAxis
+	local view = CFrame.lookAt(Vector3.zero, -front, up)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	local slim = math.min(bounds.X + bounds.Y, bounds.Y + bounds.Z, bounds.X + bounds.Z) < 1.5
+	local tilt = if slim then -0.62 else -0.18
+	camera.CFrame = view
+		* CFrame.Angles(-0.12, 0.16, tilt)
+		* CFrame.new(0, 0, if slim then 5.9 else 7.3)
+	camera.Parent = icon
+	icon.CurrentCamera = camera
+	model.Parent = icon
+	icon.Visible = true
+end
+
+local function watchSlot(slot: Slot, folder: Instance)
+	local function refresh()
+		renderIcon(slot.icon, folder:FindFirstChildOfClass("Model"))
+	end
+	folder.ChildAdded:Connect(refresh)
+	folder.ChildRemoved:Connect(refresh)
+	refresh()
+end
+
+local function pick(remote: RemoteEvent)
+	local camera = workspace.CurrentCamera
+	local character = Players.LocalPlayer.Character
+	if not camera or not character then
+		return
+	end
+	local center = camera.ViewportSize / 2
+	local ray = camera:ViewportPointToRay(center.X, center.Y)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * Config.Survivor.PICKUP_RANGE, params)
+	if not hit then
+		return
+	end
+	local item: Instance? = hit.Instance
+	while item and not item:HasTag("PickupItem") do
+		item = item.Parent
+	end
+	if item and item:IsA("Model") then
+		remote:FireServer("Pick", hit.Position, item)
+	end
 end
 
 local function cycle(step: number)
@@ -208,6 +268,8 @@ function InventoryController.init() end
 function InventoryController.start()
 	local player = Players.LocalPlayer
 	local count = Config.Survivor.INVENTORY_SLOTS
+	local remote = ReplicatedStorage:WaitForChild("InventoryAction") :: RemoteEvent
+	local inventory = player:WaitForChild("Inventory")
 
 	-- The default Roblox hotbar would fight over the number keys.
 	for _ = 1, 10 do
@@ -246,6 +308,7 @@ function InventoryController.start()
 	for i = 1, count do
 		local slot = buildSlot(i, bar, 1 / ratio)
 		slots[i] = slot
+		watchSlot(slot, inventory:WaitForChild(tostring(i)))
 		slot.button.Activated:Connect(function()
 			InventoryController.select(i)
 		end)
@@ -261,6 +324,10 @@ function InventoryController.start()
 		local index = table.find(NUMBER_KEYS, input.KeyCode)
 		if index then
 			InventoryController.select(index)
+		elseif input.KeyCode == Enum.KeyCode.E then
+			pick(remote)
+		elseif input.KeyCode == Enum.KeyCode.G and selected > 0 then
+			remote:FireServer("Drop", selected)
 		elseif input.KeyCode == Enum.KeyCode.ButtonR1 then
 			cycle(1)
 		elseif input.KeyCode == Enum.KeyCode.ButtonL1 then

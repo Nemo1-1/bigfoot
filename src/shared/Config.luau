@@ -16,6 +16,7 @@ return table.freeze({
 		MAX_HEALTH = 100,
 		MAX_STAMINA = 130,
 		INVENTORY_SLOTS = 4,
+		PICKUP_RANGE = 9,
 
 		-- Movement (SurvivorMovementSystem / SurvivorMovementController). TODO: tune in playtests
 		-- Slow on purpose: at these speeds the R6 pack clips play at their original tempo.
