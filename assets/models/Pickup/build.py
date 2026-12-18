@@ -1,3 +1,5 @@
+import sys
+cabin="--cabin" in sys.argv
 import bpy as b, numpy as np, os
 from math import *
 from mathutils import Vector
@@ -20,18 +22,24 @@ d=.69+.48*spray-z+1.95*(f-.5)
 mask=np.clip(d*11+.28,0,1)*.88+np.clip(d+0.43,0,1)*.12
 mud=(.42+f*.6+n*.31)[:,:,None]*[114,85,57]
 colors=['ad431b','27272a','151517','58524a','172631','928471','e6dcc1','e68728','a72013','813113']
+if cabin:
+    colors += ['353337','49474a','706b69','898481','a49e96','bdb29d','101317','d34525','87bca8','c7c9bf']
 atlas=[]
+fabric=[]
 for i,c in enumerate(colors):
     a=np.array(list(bytes.fromhex(c)))*(1+(n[:,:,None]-.5)*.055)
     if i<4:
         a=a*(1-mask[:,:,None])+mud*mask[:,:,None]
     if i==4: a=a+np.clip((z[:,:,None]-1.3)*35,0,28)*[.65,.9,1]
+    if i in (12,13,14):
+        a *= 1 + .29*(n[:,:,None]-.5)
+    if cabin and i in (12,13,14): fabric.append(a[:256])
     atlas.append(a if i<5 else a[:32])
-A=np.round(np.vstack(atlas)/3)*3
+A=np.round(np.vstack(atlas+fabric)/3)*3
 H=len(A)
 im=b.data.images.new('Trail',width=w,height=H,alpha=False)
 im.pixels.foreach_set(np.dstack([A/255,np.ones((H,w))]).astype('f').ravel())
-im.filepath_raw=os.path.abspath('Trail.png')
+im.filepath_raw=os.path.abspath('CabinTrail.png' if cabin else 'Trail.png')
 im.file_format='PNG'
 im.save()
 im.pack()
@@ -46,13 +54,14 @@ bs.inputs['Roughness'].default_value=.49
 groups={}
 g='Body'
 def mesh(v,faces,c,r=0):
+    if cabin and g in ("SteeringWheel","Dash","Seats") and c==2: c=16
     m=b.data.meshes.new(g)
     m.from_pydata(v,[],faces)
     m.update()
     o=b.data.objects.new(g,m)
     S.collection.objects.link(o)
     groups.setdefault(g,[]).append(o)
-    m.materials.append(mat)
+    m.materials.append(glass if g=="Glass" else mat)
     uv=m.uv_layers.new()
     for face in m.polygons:
       for idx in face.loop_indices:
@@ -60,6 +69,12 @@ def mesh(v,faces,c,r=0):
         x,y,z=v[l.vertex_index]
         if abs(face.normal.x)>.9 and abs(x)>2.69: x=y+.69
         uv.data[l.index].uv=(.5+x/6.4,((c+min(.98,max(.01,z/2.6)))*h if c<5 else 5*h+(c-5)*32+16)/H)
+    if c in (12,13,14):
+        for face in m.polygons:
+            axis=max(range(3),key=lambda i:abs(face.normal[i]))
+            for idx in face.loop_indices:
+                pt=v[m.loops[idx].vertex_index]
+                uv.data[idx].uv=(.5+pt[(axis+1)%3]/3,(H-768+(c-12)*256+128+119*(pt[(axis+2)%3]-(1.25 if axis==0 else 0)))/H)
     if r:
         mod=o.modifiers.new('Edges','BEVEL')
         mod.width=r
@@ -83,12 +98,18 @@ def arc(x,r,n=16):
     return [(x+r*cos(i*pi/n),.46+r*sin(i*pi/n)) for i in range(n+1)]
 ax=[-1.83,1.84]
 box(0,0,.52,5.46,1.42,.33,2,.055)
-slab([(2.79,.48)]+arc(ax[1],.53)+arc(ax[0],.53)+[(-2.79,.46),(-2.79,1.35),(1.22,1.35),(2.7,1.22),(2.79,1.12)],0,1.94,0,.036)
+if cabin:
+    exec(open("cabin.py").read())
+else:
+    slab([(2.79,.48)]+arc(ax[1],.53)+arc(ax[0],.53)+[(-2.79,.46),(-2.79,1.35),(1.22,1.35),(2.7,1.22),(2.79,1.12)],0,1.94,0,.036)
 box(-1.91,0,1.64,1.75,1.87,.66,0,.074)
 box(-1.9,0,1.35,1.8,1.966,.042,1)
-slab([(-.98,1.29),(-.91,1.98),(.72,1.98),(1.36,1.31)],0,1.84,0,.035)
+if cabin:
+    g="Body"
+else:
+    slab([(-.98,1.29),(-.91,1.98),(.72,1.98),(1.36,1.31)],0,1.84,0,.035)
 box(-.07,0,1.977,1.78,1.84,.088,0,.04)
-slab([(.77,1.92),(1.315,1.354),(1.328,1.36),(.785,1.928)],0,1.69,4,.005)
+if not cabin: slab([(.77,1.92),(1.315,1.354),(1.328,1.36),(.785,1.928)],0,1.69,4,.005)
 slab([(1.3,1.34),(2.69,1.22),(2.59,1.278),(1.35,1.37)],0,1.32,0,.01)
 box(-2.79,0,1.656,.035,1.68,.47,4)
 box(-2.81,0,1.15,.04,.32,.075)
@@ -106,15 +127,19 @@ for s in [-1,1]:
     box(-1.9,s*.938,1.662,1.49,.038,.425,2,.018)
     box(-1.9,s*.961,1.662,1.4,.014,.356,4)
     box(-1.78,s*.973,1.66,.038,.017,.38)
-    for p in [[(-.875,1.36),(-.82,1.908),(-.175,1.908),(-.175,1.36)],[(-.112,1.36),(-.112,1.908),(.676,1.908),(1.192,1.36)]]:
-        for j in range(2):
-            slab([((x-p[0][0]-.32)*(1-.095*j)+p[0][0]+.32,1.634+(z-1.634)*(1-.13*j)) for x,z in p],s*(.927+j*.01),.017,2+2*j,.005)
+    if cabin:
+        g="DoorL" if s>0 else "DoorR"
+    else:
+        for p in [[(-.875,1.36),(-.82,1.908),(-.175,1.908),(-.175,1.36)],[(-.112,1.36),(-.112,1.908),(.676,1.908),(1.192,1.36)]]:
+            for j in range(2):
+                slab([((x-p[0][0]-.32)*(1-.095*j)+p[0][0]+.32,1.634+(z-1.634)*(1-.13*j)) for x,z in p],s*(.927+j*.01),.017,2+2*j,.005)
     for x in [-1,-.145,1.218]:box(x,s*.971,.925,.014,.01,.824,2,0)
     for x in [-.77,.043]:
         box(x,s*.986,1.19,.185,.04,.055,2)
         box(x,s*1.01,1.201,.144,.021,.02,3)
     box(0,s*.973,.586,2.51,.047,.216)
     box(.05,s*.973,1.037,2.59,.016,.031,9)
+    if cabin: g="Body"
     rod((-1.16,s*1.037,.393),(1.17,s*1.037,.393),.059,3)
     for x in [-.84,.82]:box(x,s*.92,.404,.11,.3,.08)
     rod((.97,s*.91,1.365),(.94,s*1.151,1.48),.031)
@@ -129,7 +154,9 @@ for s in [-1,1]:
     box(2.927,s*.506,.83,.125,.08,.815,1,.026)
     rod((2.921,s*.51,1.164),(2.87,s*.946,1.125),.036)
     rod((2.87,s*.946,1.125),(2.855,s*1.006,.69),.036)
-    for x in [-2.47,-1.36,-.7,.395]:box(x,s*.71,2.046,.105,.09,.155)
+    for x in [-2.47,-1.36,-.7,.395]:
+        if cabin and x>-.9: box(x,s*.71,2.063,.105,.09,.098)
+        else: box(x,s*.71,2.046,.105,.09,.155)
     for z in [2.117,2.25]:rod((-2.68,s*.793,z),(.589,s*.793,z),.024)
     for j in range(7):box(-2.63+j*.53,s*.793,2.18,.037,.038,.149)
     for y in [.102,.303]:
@@ -169,7 +196,7 @@ for name,obs in groups.items():
     o.name=name
     b.ops.object.origin_set(type='ORIGIN_GEOMETRY',center='BOUNDS')
     print(name,sum(len(p.vertices)-2 for p in o.data.polygons))
-b.ops.export_scene.gltf(filepath=os.path.abspath('Pickup.glb'))
+b.ops.export_scene.gltf(filepath=os.path.abspath('PickupInterior.glb' if cabin else 'Pickup.glb'))
 S.world=b.data.worlds.new('Day')
 S.world.color=(.44,.49,.58)
 S.render.engine='CYCLES'
@@ -191,9 +218,26 @@ for p,e in [((3,4,6),650),((-4,-3,5),870)]:
 b.ops.object.camera_add()
 S.camera=o=b.context.object
 o.data.lens=55
+if cabin:
+    o.data.lens=22
+    o.data.clip_start=.015
+    S.cycles.samples=16
+    S.view_settings.exposure=1.15
+    for name,p,target in [('Interior',(-.11,1.38,1.68),(.235,-.04,1.159)),('Cockpit',(-.095,.48,1.639),(.88,.26,1.21))]:
+        b.data.objects['DoorL'].hide_render=name=='Interior'
+        b.data.objects['Glass'].hide_render=True
+        o.location=p
+        o.rotation_euler=(Vector(target)-Vector(p)).to_track_quat('-Z','Y').to_euler()
+        S.render.filepath=os.path.abspath(name+'.png')
+        b.ops.render.render(write_still=True)
+    b.data.objects['Glass'].hide_render=False
+    o.data.lens=55
+    S.view_settings.exposure=0
+    S.cycles.samples=8
 for name,p in [('Front',(7,8.3,4.1)),('Rear',(-6,-9,3.53))]:
+    if cabin and name=="Rear": continue
+    if cabin: name="PickupInterior"
     o.location=p
     o.rotation_euler=(Vector((.1,0,1.01))-Vector(p)).to_track_quat('-Z','Y').to_euler()
     S.render.filepath=os.path.abspath(name+'.png')
     b.ops.render.render(write_still=True)
-
