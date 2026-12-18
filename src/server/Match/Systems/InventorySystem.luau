@@ -48,12 +48,14 @@ local function settle(item: Model)
 	if not collider then
 		return
 	end
+	collider:Destroy()
 	for _, part in item:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = true
+			-- Anchoring can strand clients on the last physics packet. Replicate the final pose.
+			part.CFrame += Vector3.yAxis * 0.005
 		end
 	end
-	collider:Destroy()
 end
 
 local function pickup(
