@@ -12,8 +12,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local items = require(script.Parent.Parent.ItemText)
+local startCard = require(script.Parent.Parent.ItemCard)
+
 local SLOT_GAP = 0.12 -- gap between slots, in slot widths
-local BOTTOM_MARGIN = 0.03 -- of the screen height
+local CAPTION_SPACE = 32
 local HEIGHT_SCALE = 0.09 * 1.1
 local MIN_SIZE = Vector2.new(238, 54) * 1.1
 local ATTRIBUTE = "InventorySlot"
@@ -50,6 +53,35 @@ local InventoryController = {}
 local gui: ScreenGui? = nil
 local slots: { Slot } = {}
 local selected = 0
+local caption = Instance.new("TextLabel")
+local hideCaption: thread? = nil
+
+local function showName()
+	if hideCaption then
+		task.cancel(hideCaption)
+		hideCaption = nil
+	end
+	local slot = slots[selected]
+	local model = slot and slot.icon:FindFirstChildOfClass("Model")
+	local text = model and items[model.Name]
+	local function fade(out: boolean)
+		TweenService:Create(caption, TweenInfo.new(if out then 0.3 else 0.18), {
+			TextTransparency = if out then 1 else 0,
+			TextStrokeTransparency = if out then 1 else 0.45,
+		}):Play()
+	end
+	if not model then
+		fade(true)
+		return
+	end
+	caption.Text = if text then text[1] else model.Name
+	caption.TextTransparency, caption.TextStrokeTransparency = 1, 1
+	fade(false)
+	hideCaption = task.delay(2, function()
+		hideCaption = nil
+		fade(true)
+	end)
+end
 
 local function play(slot: Slot, instance: Instance, info: TweenInfo, goal: { [string]: any })
 	local tween = TweenService:Create(instance, info, goal)
@@ -167,6 +199,7 @@ function InventoryController.select(index: number)
 	if slot then
 		paint(slot, true)
 	end
+	showName()
 	Players.LocalPlayer:SetAttribute(ATTRIBUTE, selected)
 end
 
@@ -214,33 +247,36 @@ end
 local function watchSlot(slot: Slot, folder: Instance)
 	local function refresh()
 		renderIcon(slot.icon, folder:FindFirstChildOfClass("Model"))
+		if slots[selected] == slot then
+			showName()
+		end
 	end
 	folder.ChildAdded:Connect(refresh)
 	folder.ChildRemoved:Connect(refresh)
 	refresh()
 end
 
-local function pick(remote: RemoteEvent)
+local params = RaycastParams.new()
+local function aim(): (Model?, Vector3?)
 	local camera = workspace.CurrentCamera
 	local character = Players.LocalPlayer.Character
-	if not camera or not character then
-		return
+	if not camera or not character or character:GetAttribute("Hidden") then
+		return nil, nil
 	end
 	local center = camera.ViewportSize / 2
 	local ray = camera:ViewportPointToRay(center.X, center.Y)
-	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { character }
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * Config.Survivor.PICKUP_RANGE, params)
 	if not hit then
-		return
+		return nil, nil
 	end
 	local item: Instance? = hit.Instance
 	while item and not item:HasTag("PickupItem") do
 		item = item.Parent
 	end
 	if item and item:IsA("Model") then
-		remote:FireServer("Pick", hit.Position, item)
+		return item, hit.Position
 	end
+	return nil, nil
 end
 
 local function cycle(step: number)
@@ -257,6 +293,7 @@ local function updateVisibility(character: Model?)
 end
 
 local function watchCharacter(character: Model)
+	params.FilterDescendantsInstances = { character }
 	updateVisibility(character)
 	character:GetAttributeChangedSignal("Role"):Connect(function()
 		updateVisibility(character)
@@ -289,7 +326,7 @@ function InventoryController.start()
 	local bar = Instance.new("Frame")
 	bar.Name = "Hotbar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.fromScale(0.5, 1 - BOTTOM_MARGIN)
+	bar.Position = UDim2.new(0.5, 0, 1, -CAPTION_SPACE)
 	bar.Size = UDim2.fromScale(0, HEIGHT_SCALE)
 	bar.BackgroundTransparency = 1
 	local aspect = Instance.new("UIAspectRatioConstraint")
@@ -316,6 +353,17 @@ function InventoryController.start()
 	bar.Parent = screen
 	screen.Parent = player:WaitForChild("PlayerGui")
 	gui = screen
+	caption.Name = "ItemName"
+	caption.BackgroundTransparency = 1
+	caption.Size = UDim2.new(1, 0, 0, CAPTION_SPACE)
+	caption.Position = UDim2.new(0, 0, 1, -CAPTION_SPACE)
+	caption.TextColor3 = Color3.fromRGB(229, 221, 205)
+	caption.TextSize = 16
+	caption.TextTransparency = 1
+	caption.TextStrokeTransparency = 1
+	caption.Font = Enum.Font.GothamMedium
+	caption.Parent = screen
+	startCard(screen, aim)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not screen.Enabled then
@@ -325,9 +373,12 @@ function InventoryController.start()
 		if index then
 			InventoryController.select(index)
 		elseif input.KeyCode == Enum.KeyCode.E then
-			pick(remote)
+			local item, point = aim()
+			if item then
+				remote:FireServer("Pick", point, item)
+			end
 		elseif input.KeyCode == Enum.KeyCode.G and selected > 0 then
-			remote:FireServer("Drop", selected)
+			remote:FireServer("Drop", selected, workspace.CurrentCamera.CFrame.LookVector)
 		elseif input.KeyCode == Enum.KeyCode.ButtonR1 then
 			cycle(1)
 		elseif input.KeyCode == Enum.KeyCode.ButtonL1 then

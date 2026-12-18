@@ -42,6 +42,20 @@ local function release(player: Player)
 	lastRequest[player] = nil
 end
 
+-- A single temporary collider keeps thin and multi-part pickups together.
+local function settle(item: Model)
+	local collider = item:FindFirstChild("DropCollider")
+	if not collider then
+		return
+	end
+	for _, part in item:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+		end
+	end
+	collider:Destroy()
+end
+
 local function pickup(
 	inventory: Instance,
 	head: BasePart,
@@ -69,6 +83,7 @@ local function pickup(
 	for i = 1, Config.INVENTORY_SLOTS do
 		local slot = inventory:FindFirstChild(tostring(i))
 		if slot and not slot:FindFirstChildOfClass("Model") then
+			settle(expected)
 			origins[expected] = expected.Parent
 			expected.Parent = slot
 			return
@@ -76,55 +91,74 @@ local function pickup(
 	end
 end
 
-local function drop(slot: Instance, root: BasePart, params: RaycastParams)
+local function drop(slot: Instance, root: BasePart, params: RaycastParams, look: Vector3)
 	local item = slot:FindFirstChildOfClass("Model")
-	if not item then
+	if not item or not (math.abs(look.Magnitude - 1) < 0.01) then
 		return
 	end
+	local start = root.Position
 	local box, size = item:GetBoundingBox()
-	local half = size / 2
-	local up = box:VectorToObjectSpace(Vector3.yAxis)
-	local lift = math.abs(up.X) * half.X + math.abs(up.Y) * half.Y + math.abs(up.Z) * half.Z
-	local forward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if forward.Magnitude < 0.1 then
+	local ahead = look * Vector3.new(1, 0, 1)
+	local offset = ahead * 0.65
+	params.RespectCanCollide = true
+	if workspace:Raycast(start, offset, params) then
 		return
 	end
-	local ahead = forward.Unit
-	local side = ahead:Cross(Vector3.yAxis)
-	local start = root.Position + Vector3.yAxis
-	-- Try nearby positions when another pickup, wall or ledge blocks the drop.
-	for _, offset in
-		{ ahead * 3.5, ahead * 3 + side * 2, ahead * 3 - side * 2, ahead * 2, ahead * 1.5 }
-	do
-		if workspace:Raycast(start, offset, params) then
-			continue
-		end
-		local floor = workspace:Raycast(start + offset, -Vector3.yAxis * 10, params)
-		if not floor or floor.Normal.Y < 0.65 then
-			continue
-		end
-		-- Anchored loot must not rest on another item or a moving character.
-		if not floor.Instance.Anchored then
-			continue
-		end
-		local support: Instance? = floor.Instance
-		while support and support ~= workspace and not support:HasTag("PickupItem") do
-			support = support.Parent
-		end
-		if support ~= workspace then
-			continue
-		end
-		local center = floor.Position + Vector3.yAxis * (lift + 0.04)
-		if workspace:Raycast(root.Position, center - root.Position, params) then
-			continue
-		end
-		item:PivotTo(item:GetPivot() + (center - box.Position))
-		restore(item)
+	local floor = workspace:Raycast(start + ahead * 1.8, -Vector3.yAxis * 12, params)
+	if not floor or floor.Normal.Y < 0.6 then
 		return
 	end
+
+	local original = item:GetPivot()
+	item:PivotTo(original + (start + offset - box.Position))
+	local body = Instance.new("Part")
+	body.Name = "DropCollider"
+	body.Transparency = 1
+	body.Size = size:Max(Vector3.one * 0.12)
+	body.CFrame = box.Rotation + start + offset
+	body.CustomPhysicalProperties = PhysicalProperties.new(1, 0.65, 0.1)
+	for _, part in item:GetDescendants() do
+		if part:IsA("BasePart") then
+			local joint = Instance.new("WeldConstraint")
+			joint.Part0, joint.Part1 = body, part
+			joint.Parent = body
+			part.Anchored = false
+		end
+	end
+	for _, part in (root.Parent :: Model):GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then
+			local ignore = Instance.new("NoCollisionConstraint")
+			ignore.Part0, ignore.Part1 = body, part
+			ignore.Parent = body
+		end
+	end
+	body.Parent = item
+	restore(item)
+	body:SetNetworkOwner(nil)
+	body:ApplyImpulse((look * 5.2 + Vector3.yAxis * 1.8) * body.AssemblyMass)
+	body.AssemblyAngularVelocity = Vector3.new(1.1, 0.6, -0.8)
+	task.spawn(function()
+		for i = 1, 40 do
+			task.wait(0.1)
+			if not body.Parent then
+				return
+			end
+			if body.Position.Y < start.Y - 14 or i == 40 then
+				item:PivotTo(original)
+				break
+			end
+			if
+				body.AssemblyLinearVelocity.Magnitude < 0.15
+				and body.AssemblyAngularVelocity.Magnitude < 0.3
+			then
+				break
+			end
+		end
+		settle(item)
+	end)
 end
 
-local function request(player: Player, action: string, value: any, expected: Instance?)
+local function request(player: Player, action: string, value: any, expected: any)
 	local now = os.clock()
 	if now - (lastRequest[player] or -1) < 0.08 then
 		return
@@ -159,6 +193,7 @@ local function request(player: Player, action: string, value: any, expected: Ins
 		pickup(inventory, head, value, expected, params)
 	elseif
 		action == "Drop"
+		and typeof(expected) == "Vector3"
 		and typeof(value) == "number"
 		and value % 1 == 0
 		and value >= 1
@@ -166,7 +201,7 @@ local function request(player: Player, action: string, value: any, expected: Ins
 	then
 		local slot = inventory:FindFirstChild(tostring(value))
 		if slot then
-			drop(slot, root, params)
+			drop(slot, root, params, expected)
 		end
 	end
 end
