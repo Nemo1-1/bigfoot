@@ -1,5 +1,6 @@
 import sys
-cabin="--cabin" in sys.argv
+opening="--opening" in sys.argv
+cabin=opening or "--cabin" in sys.argv
 import bpy as b, numpy as np, os
 from math import *
 from mathutils import Vector
@@ -41,7 +42,10 @@ im=b.data.images.new('Trail',width=w,height=H,alpha=False)
 im.pixels.foreach_set(np.dstack([A/255,np.ones((H,w))]).astype('f').ravel())
 im.filepath_raw=os.path.abspath('CabinTrail.png' if cabin else 'Trail.png')
 im.file_format='PNG'
-im.save()
+if opening:
+    im=b.data.images.load(os.path.abspath('PickupColor.png'))
+else:
+    im.save()
 im.pack()
 mat=b.data.materials.new('Trail')
 mat.use_nodes=True
@@ -55,13 +59,14 @@ groups={}
 g='Body'
 def mesh(v,faces,c,r=0):
     if cabin and g in ("SteeringWheel","Dash","Seats") and c==2: c=16
+    if opening and g=='Dash': v=[(x,y*.87,z) for x,y,z in v]
     m=b.data.meshes.new(g)
     m.from_pydata(v,[],faces)
     m.update()
     o=b.data.objects.new(g,m)
     S.collection.objects.link(o)
     groups.setdefault(g,[]).append(o)
-    m.materials.append(glass if g=="Glass" else mat)
+    m.materials.append(glass if g.startswith("Glass") else mat)
     uv=m.uv_layers.new()
     for face in m.polygons:
       for idx in face.loop_indices:
@@ -102,17 +107,21 @@ if cabin:
     exec(open("cabin.py").read())
 else:
     slab([(2.79,.48)]+arc(ax[1],.53)+arc(ax[0],.53)+[(-2.79,.46),(-2.79,1.35),(1.22,1.35),(2.7,1.22),(2.79,1.12)],0,1.94,0,.036)
-box(-1.91,0,1.64,1.75,1.87,.66,0,.074)
-box(-1.9,0,1.35,1.8,1.966,.042,1)
+if opening:
+    exec(open("opening.py").read())
+else:
+    box(-1.91,0,1.64,1.75,1.87,.66,0,.074)
+    box(-1.9,0,1.35,1.8,1.966,.042,1)
 if cabin:
     g="Body"
 else:
     slab([(-.98,1.29),(-.91,1.98),(.72,1.98),(1.36,1.31)],0,1.84,0,.035)
 box(-.07,0,1.977,1.78,1.84,.088,0,.04)
 if not cabin: slab([(.77,1.92),(1.315,1.354),(1.328,1.36),(.785,1.928)],0,1.69,4,.005)
-slab([(1.3,1.34),(2.69,1.22),(2.59,1.278),(1.35,1.37)],0,1.32,0,.01)
-box(-2.79,0,1.656,.035,1.68,.47,4)
-box(-2.81,0,1.15,.04,.32,.075)
+if not opening:
+    slab([(1.3,1.34),(2.69,1.22),(2.59,1.278),(1.35,1.37)],0,1.32,0,.01)
+    box(-2.79,0,1.656,.035,1.68,.47,4)
+    box(-2.81,0,1.15,.04,.32,.075)
 box(-2.79,0,.545,.18,2.02,.19,1,.04)
 box(2.78,0,.57,.25,2.09,.24,1,.05)
 box(2.79,0,.936,.07,1.22,.46,2,.03)
@@ -127,24 +136,29 @@ for s in [-1,1]:
     box(-1.9,s*.938,1.662,1.49,.038,.425,2,.018)
     box(-1.9,s*.961,1.662,1.4,.014,.356,4)
     box(-1.78,s*.973,1.66,.038,.017,.38)
-    if cabin:
+    if opening:
+        doors(s)
+    elif cabin:
         g="DoorL" if s>0 else "DoorR"
     else:
         for p in [[(-.875,1.36),(-.82,1.908),(-.175,1.908),(-.175,1.36)],[(-.112,1.36),(-.112,1.908),(.676,1.908),(1.192,1.36)]]:
             for j in range(2):
                 slab([((x-p[0][0]-.32)*(1-.095*j)+p[0][0]+.32,1.634+(z-1.634)*(1-.13*j)) for x,z in p],s*(.927+j*.01),.017,2+2*j,.005)
-    for x in [-1,-.145,1.218]:box(x,s*.971,.925,.014,.01,.824,2,0)
-    for x in [-.77,.043]:
-        box(x,s*.986,1.19,.185,.04,.055,2)
-        box(x,s*1.01,1.201,.144,.021,.02,3)
-    box(0,s*.973,.586,2.51,.047,.216)
-    box(.05,s*.973,1.037,2.59,.016,.031,9)
-    if cabin: g="Body"
+    if not opening:
+        for x in [-1,-.145,1.218]:box(x,s*.971,.925,.014,.01,.824,2,0)
+        for x in [-.77,.043]:
+            box(x,s*.986,1.19,.185,.04,.055,2)
+            box(x,s*1.01,1.201,.144,.021,.02,3)
+        box(0,s*.973,.586,2.51,.047,.216)
+        box(.05,s*.973,1.037,2.59,.016,.031,9)
+        if cabin: g="Body"
     rod((-1.16,s*1.037,.393),(1.17,s*1.037,.393),.059,3)
     for x in [-.84,.82]:box(x,s*.92,.404,.11,.3,.08)
+    if opening: g="FrontDoor"+("L" if s>0 else "R")
     rod((.97,s*.91,1.365),(.94,s*1.151,1.48),.031)
     box(.936,s*1.14,1.49,.135,.23,.17,1,.046)
     box(.867,s*1.145,1.49,.012,.18,.125,5)
+    if opening: g='Body'
     rod((1.29,s*.73,1.39),(1.215,s*.11,1.475),.012)
     box(-2.772,s*.874,.937,.099,.177,.41,8)
     box(-2.784,s*.877,.97,.097,.182,.07,6)
@@ -191,12 +205,15 @@ for name,obs in groups.items():
     for o in obs:o.select_set(True)
     b.context.view_layer.objects.active=obs[0]
     b.ops.object.convert(target='MESH')
-    b.ops.object.join()
+    if len(obs)>1: b.ops.object.join()
     o=b.context.object
     o.name=name
     b.ops.object.origin_set(type='ORIGIN_GEOMETRY',center='BOUNDS')
     print(name,sum(len(p.vertices)-2 for p in o.data.polygons))
-b.ops.export_scene.gltf(filepath=os.path.abspath('PickupInterior.glb' if cabin else 'Pickup.glb'))
+if opening:
+    rig()
+else:
+    b.ops.export_scene.gltf(filepath=os.path.abspath('PickupInterior.glb' if cabin else 'Pickup.glb'))
 S.world=b.data.worlds.new('Day')
 S.world.color=(.44,.49,.58)
 S.render.engine='CYCLES'
@@ -218,7 +235,9 @@ for p,e in [((3,4,6),650),((-4,-3,5),870)]:
 b.ops.object.camera_add()
 S.camera=o=b.context.object
 o.data.lens=55
-if cabin:
+if opening:
+    if '--check' not in sys.argv: preview(o)
+if cabin and not opening:
     o.data.lens=22
     o.data.clip_start=.015
     S.cycles.samples=16
@@ -235,6 +254,7 @@ if cabin:
     S.view_settings.exposure=0
     S.cycles.samples=8
 for name,p in [('Front',(7,8.3,4.1)),('Rear',(-6,-9,3.53))]:
+    if opening: break
     if cabin and name=="Rear": continue
     if cabin: name="PickupInterior"
     o.location=p
