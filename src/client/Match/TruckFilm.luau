@@ -111,37 +111,76 @@ local function monster(beast, contact)
 	local run = animator:LoadAnimation(anim)
 	run.Looped = true
 	run:Play(0, 1, 2.35)
-	local arms = {}
+	-- Rotate in the rig's rest axes, independent of each bone's imported roll.
+	local joints = {}
+	local moving = {
+		Arm = true,
+		ForeArm = true,
+		Hand = true,
+		UpLeg = true,
+		Leg = true,
+		Foot = true,
+		Head = true,
+	}
 	for _, p in beast:GetDescendants() do
-		if p:IsA("Bone") and (p.Name == "RightArm" or p.Name == "LeftArm") then
-			table.insert(arms, { p, p.CFrame, p.WorldCFrame.Rotation })
+		if p:IsA("Bone") then
+			local joint = p.Name:gsub("^Right", ""):gsub("^Left", "")
+			if moving[joint] then
+				local side = if p.Name:match("^Right") then 1 else -1
+				table.insert(
+					joints,
+					{ p, p.CFrame, root.CFrame:ToObjectSpace(p.WorldCFrame).Rotation, joint, side }
+				)
+			end
 		end
 	end
+	local resting = false
 	return function(t)
-		local dt = t - Route.hit
-		if dt > 1.7 then
-			if beast.Parent then
-				beast:Destroy()
-			end
+		if resting then
 			return
 		end
+		local dt = t - Route.hit
 		local reach = ease((dt + 0.43) / 0.36)
-		local fly = math.max(0, dt)
-		local point = contact
-			+ V(
-				-1.7 + math.min(0, dt) * 15 - 12 * fly,
-				math.max(-2.65, 10 * fly - 14 * fly ^ 2),
-				13 * fly
-			)
+		local fly = math.clamp(dt, 0, 0.96)
+		-- The back hits first. Slide to a stop, then let the limbs settle separately.
+		local slide = math.clamp((dt - 0.96) / 0.58, 0, 1)
+		local travel = fly + 0.21 * (1 - (1 - slide) ^ 3)
+		local bounce = math.clamp((dt - 0.96) / 0.24, 0, 1)
+		local drop = 10 * fly - 14.65 * fly ^ 2 + 0.16 * math.sin(pi * bounce)
+		local point = contact + V(-1.7 + math.min(0, dt) * 15 - 12 * travel, drop, 13 * travel)
 		beast:PivotTo(
 			CF(point)
-				* A(0, -1.15 * (1 - reach) + fly * 2, 0)
-				* A(math.min(1.35, fly * 3.2), 0, math.min(1.65, fly * 2.8))
+				* A(0, -1.15 * (1 - reach) - 0.75 * travel, 0)
+				* A(pi / 2 * ease(fly / 0.93), 0, 0.36 * math.sin(pi * fly / 0.96))
 		)
-		for _, arm in arms do
-			local bone, base, axis = table.unpack(arm)
-			bone.CFrame = base * axis:Inverse() * A(1.1 * reach, 0, 0) * axis
+		for _, joint in joints do
+			local bone, base, axis, name, side = table.unpack(joint)
+			local lag = dt - side * 0.055
+			local loose = ease((lag - 0.28) / 0.83)
+			local swing = ease(lag / 0.42) * (1 - ease((lag - 0.68) / 0.58))
+			local rotation
+			if name == "Arm" then
+				rotation = A(
+					1.1 * reach * (1 - loose) - 0.12 * loose,
+					0,
+					side * (0.65 * swing - 0.14 * loose)
+				)
+			elseif name == "ForeArm" then
+				rotation = A(0.42 * swing - 0.32 * ease((lag - 0.76) / 0.5), 0, 0)
+			elseif name == "Hand" then
+				rotation = A(-0.38 * ease((lag - 0.93) / 0.49), side * 0.23 * loose, 0)
+			elseif name == "UpLeg" then
+				rotation = A((0.78 + 0.25 * side) * swing, 0, side * (0.19 * swing + 0.08 * loose))
+			elseif name == "Leg" then
+				rotation = A(-0.8 * swing, 0, 0)
+			elseif name == "Foot" then
+				rotation = A(-0.5 * loose, -side * 0.8 * loose, 0)
+			else
+				rotation = A(0.22 * swing, 0.64 * ease((dt - 0.86) / 0.47), 0)
+			end
+			bone.CFrame = base * axis:Inverse() * rotation * axis
 		end
+		resting = slide >= 1
 		if reach > 0.75 and run.IsPlaying then
 			run:Stop(0.15)
 		end
