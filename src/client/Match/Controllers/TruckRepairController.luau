@@ -2,6 +2,7 @@
 local player = game:GetService("Players").LocalPlayer
 local input = game:GetService("UserInputService")
 local arc = require(script.Parent.Parent.Arc)
+local truckCard = require(script.Parent.Parent.TruckCard)
 local names = require(script.Parent.Parent.ItemText)
 local Controller = {}
 local ivory = Color3.fromRGB(242, 232, 207)
@@ -61,6 +62,29 @@ function Controller.start()
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local dial = makeDial(gui)
+	local updateCard, toggleCard = truckCard(gui)
+	local ray = RaycastParams.new()
+	local function aimedTruck()
+		local car = workspace:FindFirstChild("EscapePickup")
+		local camera = workspace.CurrentCamera
+		local character = player.Character
+		if
+			not car
+			or not camera
+			or not character
+			or character:GetAttribute("Hidden")
+			or character:GetAttribute("Role") == "Bigfoot"
+		then
+			return nil
+		end
+		local cf = camera.CFrame
+		if (cf.Position - car.Body_Node.Body.Position).Magnitude > 32 then
+			return nil
+		end
+		ray.FilterDescendantsInstances = { character }
+		local hit = workspace:Raycast(cf.Position, cf.LookVector * 18, ray)
+		return if hit and hit.Instance:IsDescendantOf(car) then car else nil
+	end
 	local hint = Instance.new("TextLabel")
 	hint.Name = "Hint"
 	hint.BackgroundTransparency = 1
@@ -81,8 +105,10 @@ function Controller.start()
 	hammer.Parent = gui
 	local started: number? = nil
 	local holding = false
+	local pending: InputObject? = nil
 	local requestId = 0
 	local function stop()
+		pending = nil
 		if holding then
 			remote:FireServer(requestId, nil)
 		end
@@ -127,14 +153,12 @@ function Controller.start()
 			return
 		end
 		if car:GetAttribute("Ready") then
-			return nil, nil, "Truck repaired  ·  9/9"
+			return
 		end
-		local count = car:GetAttribute("InstalledCount")
-		local status = if count > 0 then "Truck repair  ·  " .. count .. "/9" else nil
 		local slot = inventory:FindFirstChild(tostring(player:GetAttribute("InventorySlot")))
 		local item = slot and slot:FindFirstChildOfClass("Model")
 		if not item then
-			return nil, nil, status
+			return
 		end
 		local best, distance = nil, reach
 		for _, p in body:GetChildren() do
@@ -150,7 +174,7 @@ function Controller.start()
 			end
 		end
 		if not best then
-			return nil, nil, status
+			return
 		end
 		local gate = best:GetAttribute("Gate")
 		if gate and not car[gate]:GetAttribute("Open") then
@@ -167,24 +191,41 @@ function Controller.start()
 	end
 
 	input.InputBegan:Connect(function(key, processed)
-		if processed or key.KeyCode ~= Enum.KeyCode.R or holding then
+		if processed or key.KeyCode ~= Enum.KeyCode.R or holding or pending then
 			return
 		end
 		local point, item = nearest()
-		if point then
+		if not point then
+			toggleCard()
+			return
+		end
+		pending = key
+		task.delay(0.22, function()
+			if pending ~= key then
+				return
+			end
+			pending = nil
+			local current, selected = nearest()
+			if current ~= point or selected ~= item then
+				return
+			end
 			holding = true
 			requestId += 1
 			remote:FireServer(requestId, point, item)
-		end
+		end)
 	end)
 	input.InputEnded:Connect(function(key)
 		if key.KeyCode == Enum.KeyCode.R then
+			if pending then
+				toggleCard()
+			end
 			stop()
 		end
 	end)
 	input.WindowFocusReleased:Connect(stop)
 	player:GetAttributeChangedSignal("InventorySlot"):Connect(stop)
 	game:GetService("RunService").RenderStepped:Connect(function()
+		updateCard(aimedTruck())
 		local car = workspace:FindFirstChild("EscapePickup")
 		if started and car then
 			dial(

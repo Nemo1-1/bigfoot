@@ -30,11 +30,21 @@ function Repair.start()
 	car:SetAttribute("Duration", 5)
 	car:SetAttribute("Reach", 8)
 	local total = 0
+	-- The original pickups may be installed, carried or streamed out.
+	local assets = game:GetService("ServerStorage"):WaitForChild("ItemAssets")
+	local icons = Instance.new("Folder")
+	icons.Name = "TruckIcons"
 	for _, point in body:GetChildren() do
-		if point:GetAttribute("RepairItem") then
+		local name = point:GetAttribute("RepairItem")
+		if name then
 			total += 1
+			local source = assets:FindFirstChild(name)
+			if source and not icons:FindFirstChild(name) then
+				source:Clone().Parent = icons
+			end
 		end
 	end
+	icons.Parent = ReplicatedStorage
 	assert(total == 9, "Check the truck repair mounts")
 	Players.PlayerRemoving:Connect(cancel)
 	remote.OnServerEvent:Connect(function(player, id, point, item)
