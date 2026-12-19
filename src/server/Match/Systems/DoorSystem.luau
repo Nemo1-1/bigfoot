@@ -16,9 +16,7 @@
 -- the hinges) share one prompt and move together.
 -- PromptLabel (string, optional) sets the prompt's object text (Fridge, Drawer...).
 -- Locked = true keeps a door shut (the key system clears it via DoorSystem.setLocked).
--- KeyId (string, optional) on a locked door: a survivor carrying a Tool with the same KeyId
--- attribute (in the hand or the backpack) unlocks it for good with the prompt. One key can
--- open several doors that share a KeyId.
+-- MasterKey in any inventory slot opens building locks. Matching legacy Tools still work.
 -- The server owns the state; the attribute Open on the model replicates it.
 
 local RunService = game:GetService("RunService")
@@ -234,8 +232,24 @@ local function isLeafPair(a: Door, b: Door): boolean
 	return true
 end
 
--- True when the player carries a Tool whose KeyId attribute matches (held or in the backpack).
-local function hasKey(player: Player, keyId: string): boolean
+local function hasKey(player: Player, door: Model): boolean
+	local truck = workspace:FindFirstChild("EscapePickup")
+	if truck and door:IsDescendantOf(truck) then
+		return false
+	end
+	local inventory = player:FindFirstChild("Inventory")
+	if inventory and player.Character and player.Character:GetAttribute("Role") ~= "Bigfoot" then
+		for _, slot in inventory:GetChildren() do
+			local key = slot:FindFirstChild("MasterKey")
+			if key and key:IsA("Model") then
+				return true
+			end
+		end
+	end
+	local keyId = door:GetAttribute("KeyId")
+	if typeof(keyId) ~= "string" or keyId == "IgnitionKey" then
+		return false
+	end
 	for _, container in { player.Character, player:FindFirstChildOfClass("Backpack") } do
 		if container then
 			for _, item in container:GetChildren() do
@@ -264,8 +278,7 @@ local function toggle(lead: Door, player: Player, anchor: BasePart)
 	lead.lastUse = now
 	for _, leaf in lead.group do
 		if leaf.model:GetAttribute("Locked") == true then
-			local keyId = leaf.model:GetAttribute("KeyId")
-			if typeof(keyId) == "string" and hasKey(player, keyId) then
+			if hasKey(player, leaf.model) then
 				for _, other in lead.group do
 					other.model:SetAttribute("Locked", false)
 				end

@@ -56,10 +56,6 @@ local items: { [string]: { string } } = {
 		"Pepper Spray",
 		"Defense equipment. Blinds Bigfoot for 4 seconds at close range. Holds 3 charges.",
 	},
-	Keys = {
-		"Key Ring",
-		"Keys. A bundle of spare keys. Look for a separate ignition key to start the truck.",
-	},
 	FuelCan = {
 		"Fuel Can",
 		"Fuel. Fill the truck or power the radio tower generator. Both escape routes need fuel.",
@@ -129,7 +125,7 @@ local items: { [string]: { string } } = {
 	},
 	MasterKey = {
 		"Master Key",
-		"Key. Unlocks the cage in the mansion basement and the caretaker’s house.",
+		"Unlocks doors and cages. Keep it in any slot and press E at the lock.",
 	},
 }
 return items
