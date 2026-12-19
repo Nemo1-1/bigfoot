@@ -15,10 +15,15 @@ local seats = {
 	{ "Rear right", 1.86, -1.48 },
 }
 
-local function breakGate(gate)
+local function breakGate(gate, position)
+	local doors = gate:FindFirstChild("Doors") or gate
+	local props = gate:FindFirstChild("Props") or gate
 	local pieces = {}
-	for _, leaf in gate.Doors:GetChildren() do
-		local side = if leaf.Name == "GateLeft" then 1 else -1
+	for name, side in { GateLeft = 1, GateRight = -1 } do
+		local leaf = doors:FindFirstChild(name)
+		if not leaf or not leaf:IsA("Model") then
+			continue
+		end
 		for _, part in leaf:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.CanCollide = false
@@ -28,11 +33,18 @@ local function breakGate(gate)
 		local hinge = CFrame.new(pivot.Position + V(0, 0, side * 5.4))
 		table.insert(pieces, { leaf, hinge, hinge:ToObjectSpace(pivot), side })
 	end
-	for _, part in gate.Props:GetChildren() do
+	for _, part in props:GetChildren() do
+		if not part:IsA("BasePart") or (part.Position - position).Magnitude > 12 then
+			continue
+		end
 		if part.Name == "Sign" then
-			local leaf = gate.Doors.GateLeft
-			part.Parent = leaf
+			local leaf = doors:FindFirstChild("GateLeft")
 			part.CanCollide = false
+			if leaf then
+				part.Parent = leaf
+			else
+				part.Anchored = false
+			end
 		elseif part.Name == "Padlock" or part.Name == "Shackle" or part.Name == "ChainLink" then
 			part.CanCollide = false
 			part.Anchored = false
@@ -95,7 +107,13 @@ function Escape.start()
 		return
 	end
 	local body = car.Body_Node.Body
-	local gate = workspace.World.Buildings["3_Sawmill"].ExitArea.ExitGate
+	-- The gate and its props may be ungrouped directly into ExitArea.
+	local area = workspace.World.Buildings["3_Sawmill"].ExitArea
+	local gate = area:FindFirstChild("ExitGate") or area
+	local base = gate:FindFirstChild("Base")
+	local gatePosition = if base and base:IsA("BasePart")
+		then base.Position
+		else area.Tunnel.Base.Position - V(6.5, 0, 0)
 	local roster = {}
 	local prompts = {}
 	local leaving = false
@@ -117,7 +135,7 @@ function Escape.start()
 		local p, root = seat.player, seat.root
 		if root.Parent and root.Parent == p.Character then
 			root.CFrame = if escaped
-				then CFrame.new(gate.Base.Position + V(40, 3, (i - 2.5) * 4)) * CFrame.Angles(
+				then CFrame.new(gatePosition + V(40, 3, (i - 2.5) * 4)) * CFrame.Angles(
 					0,
 					-math.pi / 2,
 					0
@@ -154,7 +172,7 @@ function Escape.start()
 		end
 		local scene = Instance.new("Folder")
 		scene.Name = "TruckDeparture"
-		scene:SetAttribute("Gate", gate.Base.Position)
+		scene:SetAttribute("Gate", gatePosition)
 		scene:SetAttribute("Origin", body.Position)
 		local beast = copyActor(Storage.Characters.Bigfoot)
 		-- Keep the published clip ID. The editor library contains thousands of poses.
@@ -170,7 +188,7 @@ function Escape.start()
 			scene:SetAttribute(actor.Name, seat.player.UserId)
 			actor.Parent = scene
 			-- Keep the original characters out of the shot, streaming the tunnel.
-			seat.root.CFrame = CFrame.new(gate.Base.Position + V(42, -16, (i - 2.5) * 4))
+			seat.root.CFrame = CFrame.new(gatePosition + V(42, -16, (i - 2.5) * 4))
 		end
 		for _, obj in car:GetDescendants() do
 			if obj:IsA("ProximityPrompt") then
@@ -184,7 +202,8 @@ function Escape.start()
 		task.delay(
 			math.max(0, start + Route.breach - workspace:GetServerTimeNow()),
 			breakGate,
-			gate
+			gate,
+			gatePosition
 		)
 		task.wait(math.max(0, start + Route.finish - workspace:GetServerTimeNow()))
 		for i in roster do
