@@ -303,7 +303,7 @@ return function(stage, scene, watching)
 		cam.FieldOfView = fov
 	end
 	return function(t)
-		if t > 9.04 then
+		if t > Route.disappear then
 			if car.Parent then
 				stage:ClearAllChildren()
 			end
@@ -348,8 +348,8 @@ return function(stage, scene, watching)
 				fracture(stage, gate)
 			end
 		end
-		if t > 8.38 then
-			local fade = 1 - ease((t - 8.38) / 0.57)
+		if t > Route.disappear - 0.7 then
+			local fade = ease((Route.disappear - t) / 0.7)
 			for _, p in stage:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.LocalTransparencyModifier = 1 - fade

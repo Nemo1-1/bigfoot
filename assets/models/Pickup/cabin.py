@@ -8,7 +8,8 @@ shader.inputs['Alpha'].default_value= .16
 shader.inputs['Roughness'].default_value=.18
 if not opening: slab([(2.79,.48)]+arc(ax[1],.53)+arc(ax[0],.53)+[(-2.79,.46),(-2.79,1.35),(-.96,1.35),(-.96,.7),(1.22,.7),(1.22,1.35),(2.7,1.22),(2.79,1.12)],0,1.94,0,.016)
 box(-.997,0,1.63,.068 if opening else .102,1.84,.66,0,.024)
-box(-.981 if opening else -.94,0,1.35,.036 if opening else .048,1.79,1.17,10)
+# Keep the trim proud of both the upper cab wall and the lower bulkhead.
+box(-.966 if opening else -.94,0,1.35,.036 if opening else .048,1.79,1.17,10)
 box(.05,0,.708,2.32,1.81,.048,10)
 box(-.08,0,1.93,1.69,1.708 if opening else 1.78,.036,15)
 g='Glass'
