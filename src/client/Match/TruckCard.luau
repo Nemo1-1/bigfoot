@@ -4,15 +4,15 @@ local renderIcon = require(script.Parent.ItemIcon)
 local cream = Color3.fromRGB(247, 239, 218)
 local sand = Color3.fromRGB(228, 188, 129)
 local parts = {
-	{ "CarBattery", "Аккумулятор" },
-	{ "DriveBelt", "Приводной ремень" },
-	{ "SparkPlug", "Свеча зажигания" },
-	{ "OilCap", "Моторное масло" },
-	{ "FrontLeft", "Переднее колесо" },
-	{ "RearRight", "Заднее колесо" },
-	{ "SteeringWheel", "Руль" },
-	{ "IgnitionKey", "Ключ зажигания" },
-	{ "FuelCan", "Канистра" },
+	{ "CarBattery", "Car Battery" },
+	{ "DriveBelt", "Drive Belt" },
+	{ "SparkPlug", "Spark Plug" },
+	{ "OilCap", "Motor Oil" },
+	{ "FrontLeft", "Front Wheel" },
+	{ "RearRight", "Rear Wheel" },
+	{ "SteeringWheel", "Steering Wheel" },
+	{ "IgnitionKey", "Ignition Key" },
+	{ "FuelCan", "Fuel Can" },
 }
 
 local function paper(gui: ScreenGui, name: string, height: number)
@@ -95,16 +95,16 @@ end
 return function(gui: ScreenGui)
 	local card, small = paper(gui, "TruckSummary", 132)
 	local list, large = paper(gui, "TruckParts", 548)
-	ink(card, "МАШИНА ДЛЯ ПОБЕГА", 18, 6, 290, 48, 40)
+	ink(card, "ESCAPE TRUCK", 18, 6, 290, 48, 40)
 	local count = ink(card, "", 19, 51, 282, 36, 29)
-	local prompt = ink(card, "Нажмите R, чтобы узнать", 12, 91, 292, 32, 25)
+	local prompt = ink(card, "Press R to view parts", 12, 91, 292, 32, 25)
 	prompt.TextXAlignment = Enum.TextXAlignment.Right
 	prompt.TextColor3 = sand
-	ink(list, "МАШИНА ДЛЯ ПОБЕГА", 17, 5, 232, 48, 34)
+	ink(list, "ESCAPE TRUCK", 17, 5, 232, 48, 34)
 	local tally = ink(list, "", 244, 5, 61, 48, 32)
 	tally.TextXAlignment = Enum.TextXAlignment.Right
 	tally.TextColor3 = sand
-	local close = ink(list, "R  ·  Свернуть", 16, 507, 286, 32, 25)
+	local close = ink(list, "R  ·  Close", 16, 507, 286, 32, 25)
 	close.TextXAlignment = Enum.TextXAlignment.Right
 	close.TextColor3 = sand
 	local rows = {}
@@ -182,7 +182,7 @@ return function(gui: ScreenGui)
 		card.Position = UDim2.new(1, -29, 0.21, 0)
 		local n = car:GetAttribute("InstalledCount") or 0
 		if n ~= last then
-			count.Text = "Установлено деталей: " .. n .. " из 9"
+			count.Text = "Parts installed: " .. n .. " of 9"
 			tally.Text = n .. "/9"
 			if expanded then
 				build(car.Body_Node.Body)
