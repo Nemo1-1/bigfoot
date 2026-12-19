@@ -4,7 +4,7 @@ local TweenService = game:GetService("TweenService")
 local Reticle = {}
 local RADIUS = 60
 local HALF_SWEEP = 360 * 0.35 / 2
-local RISE = math.round(-RADIUS * math.cos(math.rad(HALF_SWEEP)))
+local arc = require(script.Parent.Parent.Parent.Arc)
 local LIGHT = Color3.fromRGB(235, 232, 218)
 local LOW = Color3.fromRGB(191, 144, 34)
 local SHOW = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -37,50 +37,7 @@ function Reticle.new(parent: Instance): Hud
 	outline.Parent = dot
 	dot.Parent = screen
 
-	-- Clip a pair of smooth circular strokes at the centre and above the arc.
-	-- Each rotating gradient reveals up to 63 degrees of its half.
-	local function half(left: boolean)
-		local clip = Instance.new("Frame")
-		clip.Name = if left then "LeftArc" else "RightArc"
-		clip.BackgroundTransparency = 1
-		clip.ClipsDescendants = true
-		clip.Size = UDim2.fromOffset(RADIUS + 4, RADIUS + 4 + RISE)
-		clip.Position = UDim2.new(0.5, if left then -RADIUS - 4 else 0, 0.5, -RISE)
-		clip.Parent = screen
-
-		local circle = Instance.new("Frame")
-		circle.Name = "Fill"
-		circle.AnchorPoint = Vector2.new(0.5, 0.5)
-		circle.Position = UDim2.new(if left then 1 else 0, 0, 0, RISE)
-		circle.Size = UDim2.fromOffset(2 * RADIUS - 3, 2 * RADIUS - 3)
-		circle.BackgroundTransparency = 1
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = circle
-		local fill = Instance.new("UIStroke")
-		fill.Thickness = 3
-		fill.Transparency = 1
-		fill.Parent = circle
-		circle.Parent = clip
-		local mask = Instance.new("UIGradient")
-		mask.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.496, 1),
-			NumberSequenceKeypoint.new(0.504, 0),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		mask.Parent = fill
-
-		return function(amount: number, color: Color3, opacity: number)
-			fill.Transparency = 1 - opacity
-			fill.Color = color
-			fill.Enabled = amount > 0
-			mask.Enabled = amount < 1
-			mask.Rotation = 180 + HALF_SWEEP * (if left then 1 - amount else -amount)
-		end
-	end
-	local left, right = half(true), half(false)
-
+	local drawArc = arc(screen, RADIUS, HALF_SWEEP)
 	local level = Instance.new("NumberValue")
 	level.Name = "StaminaFraction"
 	level.Parent = screen
@@ -92,8 +49,7 @@ function Reticle.new(parent: Instance): Hud
 	local function draw(value: number)
 		local warning = if exhausted then 1 else math.clamp((0.3 - value) / 0.1, 0, 1)
 		local color = LIGHT:Lerp(LOW, warning)
-		left(math.min(1, value * 2), color, opacity.Value)
-		right(math.max(0, value * 2 - 1), color, opacity.Value)
+		drawArc(value, color, opacity.Value)
 	end
 	level.Changed:Connect(draw)
 	opacity.Changed:Connect(function()

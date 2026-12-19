@@ -11,6 +11,11 @@ local remote: RemoteEvent
 local lastRequest: { [Player]: number } = {}
 local origins: { [Model]: Instance } = {}
 
+function InventorySystem.consume(item: Model)
+	origins[item] = nil
+	item:Destroy()
+end
+
 local function restore(item: Model)
 	local parent = origins[item]
 	origins[item] = nil
