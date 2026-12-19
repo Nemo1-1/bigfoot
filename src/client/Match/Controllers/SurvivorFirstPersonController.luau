@@ -128,6 +128,9 @@ local function stickLook(): Vector2
 end
 
 local function update(dt: number)
+	if player:GetAttribute("InCutscene") then
+		return
+	end
 	local character, humanoid, root, head = survivorParts()
 	if not character or not humanoid or not root or not head then
 		release()
@@ -154,7 +157,7 @@ local function update(dt: number)
 
 	-- The body faces where you look, except while an action moves it on its own (vault arc).
 	humanoid.AutoRotate = false
-	if not humanoid.PlatformStand then
+	if not humanoid.PlatformStand and not player:GetAttribute("TruckSeat") then
 		local _, bodyYaw = root.CFrame:ToOrientation()
 		local diff = (yaw - bodyYaw + math.pi) % (2 * math.pi) - math.pi
 		local newYaw = bodyYaw + diff * (1 - math.exp(-TURN_RATE * dt))
@@ -258,6 +261,13 @@ local function watch(character: Model)
 end
 
 function SurvivorFirstPersonController.start()
+	player:GetAttributeChangedSignal("TruckSeat"):Connect(function()
+		local truck = workspace:FindFirstChild("EscapePickup")
+		if truck and player:GetAttribute("TruckSeat") then
+			local _, direction = (truck.Body_Node.Body.CFrame * CFrame.Angles(0, math.pi / 2, 0)):ToOrientation()
+			yaw, pitch = direction, 0
+		end
+	end)
 	if player.Character then
 		watch(player.Character)
 	end

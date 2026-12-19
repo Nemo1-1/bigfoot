@@ -178,6 +178,7 @@ local function request(player: Player, action: string, value: any, expected: any
 		or not inventory
 		or character:GetAttribute("Role") == "Bigfoot"
 		or character:GetAttribute("Hidden")
+		or player:GetAttribute("TruckSeat")
 	then
 		return
 	end
