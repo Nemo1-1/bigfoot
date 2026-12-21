@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local Rescue = require(script.Parent.Parent.Rescue)
 local items = require(script.Parent.Parent.ItemText)
 local startCard = require(script.Parent.Parent.ItemCard)
 local renderIcon = require(script.Parent.Parent.ItemIcon)
@@ -337,6 +338,9 @@ function InventoryController.start()
 		if index then
 			InventoryController.select(index)
 		elseif input.KeyCode == Enum.KeyCode.E then
+			if Rescue.tryFire(inventory, selected) then
+				return
+			end
 			local item, point = aim()
 			if item then
 				remote:FireServer("Pick", point, item)

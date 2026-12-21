@@ -109,7 +109,7 @@ local function make(gui: ScreenGui, relay: boolean)
 	local height = if relay then 480 else 548
 	local card, small = paper(gui, prefix .. "Summary", 132)
 	local list, large = paper(gui, prefix .. "Parts", height)
-	ink(card, heading, 18, 6, 290, 48, 40)
+	local titleLine = ink(card, heading, 18, 6, 290, 48, 40)
 	local count = ink(card, "", 19, 51, 282, 36, 29)
 	local prompt = ink(card, "Press R to view parts", 12, 91, 292, 32, 25)
 	prompt.TextXAlignment = Enum.TextXAlignment.Right
@@ -184,7 +184,7 @@ local function make(gui: ScreenGui, relay: boolean)
 			):Play()
 		end
 	end
-	local function update(car: Instance?)
+	local function update(car: Instance?, within: boolean?)
 		if target ~= car then
 			target = car
 			last = -1
@@ -197,6 +197,16 @@ local function make(gui: ScreenGui, relay: boolean)
 		small.Scale = math.min(1, size.X / 950, size.Y / 560)
 		large.Scale = math.min(small.Scale, size.Y / 690)
 		card.Position = UDim2.new(1, -29, 0.21, 0)
+		if relay and car:GetAttribute("Ready") then
+			if expanded then
+				show(false)
+			end
+			titleLine.Text = "ALL PARTS COLLECTED"
+			titleLine.TextSize = 33
+			count.Text = "Call the rescue helicopter!"
+			prompt.Text = if within then "Hold R" else "Move closer to the radio"
+			return
+		end
 		local n = car:GetAttribute("InstalledCount") or 0
 		if n ~= last then
 			count.Text = "Parts installed: " .. n .. " of " .. #parts
@@ -211,7 +221,7 @@ local function make(gui: ScreenGui, relay: boolean)
 		end
 	end
 	local function toggle()
-		if target then
+		if target and not (relay and target:GetAttribute("Ready")) then
 			show(not expanded)
 		end
 	end
@@ -220,10 +230,10 @@ end
 return function(gui: ScreenGui)
 	local truck, toggleTruck = make(gui, false)
 	local relay, toggleRadio = make(gui, true)
-	return function(target: Instance?)
+	return function(target: Instance?, within: boolean?)
 		local radio = target and target.Name == "Relay07"
 		truck(if radio then nil else target)
-		relay(if radio then target else nil)
+		relay(if radio then target else nil, within)
 	end, function()
 		toggleTruck()
 		toggleRadio()

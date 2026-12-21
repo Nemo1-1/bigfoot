@@ -28,7 +28,7 @@ local items: { [string]: { string } } = {
 	},
 	FlareGun = {
 		"Flare Gun",
-		"Signal equipment. Fire a flare once the rescue helicopter arrives to mark your position.",
+		"Signal equipment. After the distress call, aim high from the top of the radio tower and press E.",
 	},
 	FlashlightPro = {
 		"High-Power Flashlight",

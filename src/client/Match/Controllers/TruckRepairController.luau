@@ -5,6 +5,7 @@ local arc = require(script.Parent.Parent.Arc)
 local truckCard = require(script.Parent.Parent.TruckCard)
 local names = require(script.Parent.Parent.ItemText)
 local Targets = require(game.ReplicatedStorage.Shared.RepairTargets)
+local Rescue = require(script.Parent.Parent.Rescue)
 local Controller = {}
 local ivory = Color3.fromRGB(242, 232, 207)
 
@@ -86,6 +87,9 @@ function Controller.start()
 			local target = workspace:FindFirstChild(name)
 			if target and hit.Instance:IsDescendantOf(target) and target:GetAttribute("Reach") then
 				if name == "Relay07" then
+					if target:GetAttribute("Ready") then
+						return nil
+					end
 					local node = hit.Instance
 					while node.Parent ~= target do
 						node = node.Parent
@@ -110,11 +114,7 @@ function Controller.start()
 	hint.TextSize = 16
 	hint.Text = ""
 	hint.Parent = gui
-	local rescue = hint:Clone()
-	rescue.Name = "RescueStatus"
-	rescue.Position = UDim2.fromScale(0, 0.1)
-	rescue.Visible = false
-	rescue.Parent = gui
+	local rescue = Rescue.start(gui, hint, inventory)
 
 	local hammer = Instance.new("Sound")
 	hammer.Name = "Hammer"
@@ -128,6 +128,7 @@ function Controller.start()
 	local pending: InputObject? = nil
 	local requestId = 0
 	local function stop()
+		rescue.release()
 		pending = nil
 		if holding then
 			remote:FireServer(requestId, nil)
@@ -224,6 +225,9 @@ function Controller.start()
 		if processed or key.KeyCode ~= Enum.KeyCode.R or holding or pending then
 			return
 		end
+		if rescue.begin() then
+			return
+		end
 		local point, item = nearest()
 		if not point then
 			toggleCard()
@@ -255,19 +259,15 @@ function Controller.start()
 	input.WindowFocusReleased:Connect(stop)
 	player:GetAttributeChangedSignal("InventorySlot"):Connect(stop)
 	game:GetService("RunService").RenderStepped:Connect(function()
-		local eta = workspace:GetAttribute("RescueETA")
-		local char = player.Character
-		rescue.Visible = eta ~= nil
-			and char ~= nil
-			and char:GetAttribute("Role") ~= "Bigfoot"
-			and not player:GetAttribute("Escaped")
-		if rescue.Visible then
-			local remaining = math.ceil(eta - workspace:GetServerTimeNow())
-			rescue.Text = if remaining > 0
-				then ("Rescue confirmed  ·  Helipad in %ds"):format(remaining)
-				else "Rescue confirmed  ·  Bring a flare gun to the helipad"
+		local target, progress, within = rescue.update()
+		updateCard(target or aimedTarget(), within)
+		if progress then
+			dial(progress)
+			hint.Text = ""
+			return
+		elseif not started then
+			dial(nil)
 		end
-		updateCard(aimedTarget())
 		if started then
 			dial(math.clamp((workspace:GetServerTimeNow() - started) / duration, 0, 1))
 			hint.Text = ""

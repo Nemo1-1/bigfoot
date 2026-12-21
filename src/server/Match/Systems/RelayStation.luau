@@ -1,6 +1,10 @@
 --!strict
 local Targets = require(game.ReplicatedStorage.Shared.RepairTargets)
-local Config = require(game.ReplicatedStorage.Shared.Config)
+local Rules = require(game.ReplicatedStorage.Shared.RescueRules)
+local Inventory = require(script.Parent.InventorySystem)
+local signal = Instance.new("RemoteEvent")
+signal.Name = "RescueSignal"
+signal.Parent = game.ReplicatedStorage
 local Station = {}
 
 local function canUse(player: Player, base: BasePart, position: Vector3, reach: number): boolean
@@ -58,30 +62,93 @@ function Station.start()
 	if not mic or not mic:IsA("Attachment") then
 		return
 	end
-	local call = Instance.new("ProximityPrompt")
-	call.Name = "RescuePrompt"
-	call.ActionText = "Call helicopter"
-	call.ObjectText = "Rescue radio"
-	call.MaxActivationDistance = 6
-	call.RequiresLineOfSight = false
-	local function refresh()
-		call.Enabled = hut:GetAttribute("Ready") == true
-			and workspace:GetAttribute("RescueETA") == nil
-	end
-	hut:GetAttributeChangedSignal("Ready"):Connect(refresh)
-	refresh()
-	call.Parent = mic
-	call.Triggered:Connect(function(player)
-		if not hut:GetAttribute("Ready") or workspace:GetAttribute("RescueETA") then
-			return
+	-- Platform2 consists of two contiguous half decks. Replicate their frame even outside streaming range.
+	local halves = {}
+	for _, part in workspace.World.Buildings["7_Radio"].RadioTower.Structure:GetChildren() do
+		if part.Name == "Platform2" and part:IsA("BasePart") then
+			table.insert(halves, part)
 		end
-		if canUse(player, base, mic.WorldPosition, call.MaxActivationDistance) then
-			-- Keep the call visible to survivors even when the hut streams out.
-			workspace:SetAttribute(
-				"RescueETA",
-				workspace:GetServerTimeNow() + Config.Match.RESCUE_WINDOW_SECONDS
-			)
-			refresh()
+	end
+	assert(#halves == 2, "Check radio tower deck")
+	local first, second = halves[1], halves[2]
+	workspace:SetAttribute(
+		"RescueDeck",
+		CFrame.new((first.Position + second.Position) / 2) * first.CFrame.Rotation
+	)
+	local calls = {}
+	local function valid(player: Player)
+		return hut:GetAttribute("Ready")
+			and not workspace:GetAttribute("RescuePhase")
+			and canUse(player, base, mic.WorldPosition, Rules.Reach)
+	end
+	signal.OnServerEvent:Connect(function(player, action, value, direction)
+		if action == "Release" then
+			calls[player] = nil
+		elseif action == "Call" then
+			if calls[player] or not valid(player) then
+				return
+			end
+			local job = {}
+			calls[player] = job
+			local start = workspace:GetServerTimeNow()
+			repeat
+				task.wait(0.05)
+				if calls[player] ~= job then
+					return
+				end
+				if not valid(player) then
+					calls[player] = nil
+					return
+				end
+			until workspace:GetServerTimeNow() - start >= Rules.Hold
+			calls[player] = nil
+			workspace:SetAttribute("TransmissionAt", workspace:GetServerTimeNow())
+			workspace:SetAttribute("RescuePhase", "Transmitting")
+			task.delay(Rules.Transmission, function()
+				workspace:SetAttribute("RescuePhase", "AwaitingFlare")
+			end)
+		elseif action == "Fire" and workspace:GetAttribute("RescuePhase") == "AwaitingFlare" then
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local human = char and char:FindFirstChildOfClass("Humanoid")
+			if
+				not char
+				or not root
+				or not root:IsA("BasePart")
+				or not human
+				or human.Health <= 0
+				or char:GetAttribute("Hidden")
+				or char:GetAttribute("Role") == "Bigfoot"
+				or player:GetAttribute("Escaped")
+				or player:GetAttribute("TruckSeat")
+				or not Rules.onDeck(root.Position)
+			then
+				return
+			end
+			local inv = player:FindFirstChild("Inventory")
+			local slot = inv and inv:FindFirstChild(tostring(value))
+			local gun = slot and slot:FindFirstChild("FlareGun")
+			if
+				not gun
+				or not gun:IsA("Model")
+				or typeof(direction) ~= "Vector3"
+				or not (
+					math.abs(direction.Magnitude - 1) < 0.001
+					and direction.Unit.Y > Rules.MinY
+					and direction.Y > Rules.MinY
+				)
+			then
+				return
+			end
+			local origin = root.Position + Vector3.yAxis * 1.5 + direction.Unit * 1.4
+			local now = workspace:GetServerTimeNow()
+			workspace:SetAttribute("FlareShooter", player.UserId)
+			workspace:SetAttribute("FlareOrigin", origin)
+			workspace:SetAttribute("FlareDirection", direction.Unit)
+			workspace:SetAttribute("FlareFiredAt", now)
+			workspace:SetAttribute("RescuePhase", "FlareFired")
+			Inventory.consume(gun)
+			signal:FireAllClients(player, origin, direction.Unit, now)
 		end
 	end)
 end
