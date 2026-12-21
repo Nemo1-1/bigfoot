@@ -3,7 +3,17 @@ local TweenService = game:GetService("TweenService")
 local renderIcon = require(script.Parent.ItemIcon)
 local cream = Color3.fromRGB(247, 239, 218)
 local sand = Color3.fromRGB(228, 188, 129)
-local parts = {
+local Targets = require(game.ReplicatedStorage.Shared.RepairTargets)
+local relayParts = {
+	{ "RadioBoard", "Radio Board" },
+	{ "Antenna", "Antenna" },
+	{ "AntennaCable", "Antenna Cable" },
+	{ "Microphone", "Microphone" },
+	{ "Fuse", "Fuse" },
+	{ "FuelCan", "Fuel Can" },
+	{ "StarterCord", "Starter Cord" },
+}
+local truckParts = {
 	{ "CarBattery", "Car Battery" },
 	{ "DriveBelt", "Drive Belt" },
 	{ "SparkPlug", "Spark Plug" },
@@ -92,19 +102,26 @@ local function mark(parent: Instance, y: number, done: boolean)
 	return group
 end
 
-return function(gui: ScreenGui)
-	local card, small = paper(gui, "TruckSummary", 132)
-	local list, large = paper(gui, "TruckParts", 548)
-	ink(card, "ESCAPE TRUCK", 18, 6, 290, 48, 40)
+local function make(gui: ScreenGui, relay: boolean)
+	local parts = if relay then relayParts else truckParts
+	local heading = if relay then "RESCUE RADIO" else "ESCAPE TRUCK"
+	local prefix = if relay then "Radio" else "Truck"
+	local height = if relay then 480 else 548
+	local card, small = paper(gui, prefix .. "Summary", 132)
+	local list, large = paper(gui, prefix .. "Parts", height)
+	ink(card, heading, 18, 6, 290, 48, 40)
 	local count = ink(card, "", 19, 51, 282, 36, 29)
 	local prompt = ink(card, "Press R to view parts", 12, 91, 292, 32, 25)
 	prompt.TextXAlignment = Enum.TextXAlignment.Right
 	prompt.TextColor3 = sand
-	ink(list, "ESCAPE TRUCK", 17, 5, 232, 48, 34)
+	ink(list, heading, 17, 5, 232, 48, 34)
 	local tally = ink(list, "", 244, 5, 61, 48, 32)
 	tally.TextXAlignment = Enum.TextXAlignment.Right
 	tally.TextColor3 = sand
-	local close = ink(list, "R  ·  Close", 16, 507, 286, 32, 25)
+	if relay then
+		ink(list, "Keep a flare gun for rescue", 17, 404, 290, 32, 23).TextColor3 = sand
+	end
+	local close = ink(list, "R  ·  Close", 16, height - 41, 286, 32, 25)
 	close.TextXAlignment = Enum.TextXAlignment.Right
 	close.TextColor3 = sand
 	local rows = {}
@@ -182,10 +199,13 @@ return function(gui: ScreenGui)
 		card.Position = UDim2.new(1, -29, 0.21, 0)
 		local n = car:GetAttribute("InstalledCount") or 0
 		if n ~= last then
-			count.Text = "Parts installed: " .. n .. " of 9"
-			tally.Text = n .. "/9"
+			count.Text = "Parts installed: " .. n .. " of " .. #parts
+			tally.Text = n .. "/" .. #parts
 			if expanded then
-				build(car.Body_Node.Body)
+				local body = Targets.body(car)
+				if body then
+					build(body)
+				end
 			end
 			last = n
 		end
@@ -196,4 +216,16 @@ return function(gui: ScreenGui)
 		end
 	end
 	return update, toggle
+end
+return function(gui: ScreenGui)
+	local truck, toggleTruck = make(gui, false)
+	local relay, toggleRadio = make(gui, true)
+	return function(target: Instance?)
+		local radio = target and target.Name == "Relay07"
+		truck(if radio then nil else target)
+		relay(if radio then target else nil)
+	end, function()
+		toggleTruck()
+		toggleRadio()
+	end
 end

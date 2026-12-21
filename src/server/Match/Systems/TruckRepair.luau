@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Inventory = require(script.Parent.InventorySystem)
+local Targets = require(ReplicatedStorage.Shared.RepairTargets)
 local Repair = {}
 local remote = Instance.new("RemoteEvent")
 local jobs: { [Player]: { point: Attachment, id: number } } = {}
@@ -22,30 +23,36 @@ function Repair.init()
 end
 
 function Repair.start()
-	local car = workspace:FindFirstChild("EscapePickup")
-	if not car then
-		return
-	end
-	local body = car.Body_Node.Body
-	car:SetAttribute("Duration", 5)
-	car:SetAttribute("Reach", 8)
-	local total = 0
-	-- The original pickups may be installed, carried or streamed out.
+	local stations: { [Instance]: Instance } = {}
 	local assets = game:GetService("ServerStorage"):WaitForChild("ItemAssets")
 	local icons = Instance.new("Folder")
 	icons.Name = "TruckIcons"
-	for _, point in body:GetChildren() do
-		local name = point:GetAttribute("RepairItem")
-		if name then
-			total += 1
-			local source = assets:FindFirstChild(name)
-			if source and not icons:FindFirstChild(name) then
-				source:Clone().Parent = icons
+	for key, expected in Targets.counts do
+		local target = workspace:FindFirstChild(key)
+		local body = target and Targets.body(target)
+		if not target or not body then
+			continue
+		end
+		local total = 0
+		for _, point in body:GetChildren() do
+			local name = point:GetAttribute("RepairItem")
+			if name then
+				total += 1
+				local source = assets:FindFirstChild(name)
+				if source and not icons:FindFirstChild(name) then
+					source:Clone().Parent = icons
+				end
 			end
+		end
+		if total == expected then
+			stations[body] = target
+			target:SetAttribute("Duration", 5)
+			target:SetAttribute("Reach", 8)
+		else
+			warn("Check repair mounts for " .. key)
 		end
 	end
 	icons.Parent = ReplicatedStorage
-	assert(total == 9, "Check the truck repair mounts")
 	Players.PlayerRemoving:Connect(cancel)
 	remote.OnServerEvent:Connect(function(player, id, point, item)
 		if typeof(id) ~= "number" then
@@ -61,7 +68,8 @@ function Repair.start()
 			jobs[player]
 			or typeof(point) ~= "Instance"
 			or not point:IsA("Attachment")
-			or point.Parent ~= body
+			or not point.Parent
+			or not stations[point.Parent]
 			or point:GetAttribute("Installed")
 			or point:GetAttribute("Busy")
 		then
@@ -74,6 +82,9 @@ function Repair.start()
 		then
 			return
 		end
+		local body = point.Parent
+		local car = stations[body]
+		local relay = car.Name == "Relay07"
 		local inventory = player:FindFirstChild("Inventory")
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -92,9 +103,11 @@ function Repair.start()
 		local function valid()
 			return car.Parent == workspace
 				and point.Parent == body
+				and (not relay or Targets.inside(body :: BasePart, root.Position))
 				and player.Character == character
 				and root.Parent == character
 				and humanoid.Health > 0
+				and not player:GetAttribute("Escaped")
 				and not character:GetAttribute("Hidden")
 				and character:GetAttribute("Role") ~= "Bigfoot"
 				and item:IsDescendantOf(inventory)
@@ -108,7 +121,7 @@ function Repair.start()
 		local job = { point = point, id = id }
 		jobs[player] = job
 		point:SetAttribute("Busy", start)
-		remote:FireClient(player, id, start)
+		remote:FireClient(player, id, start, car:GetAttribute("Duration"))
 		repeat
 			task.wait(0.05)
 			if jobs[player] ~= job then
@@ -121,7 +134,14 @@ function Repair.start()
 		until workspace:GetServerTimeNow() - start >= car:GetAttribute("Duration")
 
 		local name = point.Name:sub(7)
-		if name ~= "FuelCan" then
+		if relay then
+			for _, part in car:GetDescendants() do
+				if part:IsA("BasePart") and part:GetAttribute("ShowWhen") == name then
+					part.Transparency = 0
+					part.CanQuery = true
+				end
+			end
+		elseif name ~= "FuelCan" then
 			local part = car:FindFirstChild(name, true)
 			if not part or not part:IsA("BasePart") then
 				cancel(player)
@@ -135,7 +155,7 @@ function Repair.start()
 		point:SetAttribute("Installed", true)
 		local count = car:GetAttribute("InstalledCount") + 1
 		car:SetAttribute("InstalledCount", count)
-		car:SetAttribute("Ready", count == total)
+		car:SetAttribute("Ready", count == Targets.counts[car.Name])
 		cancel(player)
 	end)
 end

@@ -4,6 +4,7 @@ local input = game:GetService("UserInputService")
 local arc = require(script.Parent.Parent.Arc)
 local truckCard = require(script.Parent.Parent.TruckCard)
 local names = require(script.Parent.Parent.ItemText)
+local Targets = require(game.ReplicatedStorage.Shared.RepairTargets)
 local Controller = {}
 local ivory = Color3.fromRGB(242, 232, 207)
 
@@ -64,13 +65,11 @@ function Controller.start()
 	local dial = makeDial(gui)
 	local updateCard, toggleCard = truckCard(gui)
 	local ray = RaycastParams.new()
-	local function aimedTruck()
-		local car = workspace:FindFirstChild("EscapePickup")
+	local function aimedTarget()
 		local camera = workspace.CurrentCamera
 		local character = player.Character
 		if
-			not car
-			or not camera
+			not camera
 			or not character
 			or character:GetAttribute("Hidden")
 			or character:GetAttribute("Role") == "Bigfoot"
@@ -78,12 +77,27 @@ function Controller.start()
 			return nil
 		end
 		local cf = camera.CFrame
-		if (cf.Position - car.Body_Node.Body.Position).Magnitude > 32 then
-			return nil
-		end
 		ray.FilterDescendantsInstances = { character }
 		local hit = workspace:Raycast(cf.Position, cf.LookVector * 18, ray)
-		return if hit and hit.Instance:IsDescendantOf(car) then car else nil
+		if not hit then
+			return nil
+		end
+		for name in Targets.counts do
+			local target = workspace:FindFirstChild(name)
+			if target and hit.Instance:IsDescendantOf(target) and target:GetAttribute("Reach") then
+				if name == "Relay07" then
+					local node = hit.Instance
+					while node.Parent ~= target do
+						node = node.Parent
+					end
+					if not node:GetAttribute("RepairFocus") then
+						return nil
+					end
+				end
+				return target
+			end
+		end
+		return nil
 	end
 	local hint = Instance.new("TextLabel")
 	hint.Name = "Hint"
@@ -96,6 +110,11 @@ function Controller.start()
 	hint.TextSize = 16
 	hint.Text = ""
 	hint.Parent = gui
+	local rescue = hint:Clone()
+	rescue.Name = "RescueStatus"
+	rescue.Position = UDim2.fromScale(0, 0.1)
+	rescue.Visible = false
+	rescue.Parent = gui
 
 	local hammer = Instance.new("Sound")
 	hammer.Name = "Hammer"
@@ -103,6 +122,7 @@ function Controller.start()
 	hammer.Volume = 0.55
 	hammer.Looped = true
 	hammer.Parent = gui
+	local duration = 5
 	local started: number? = nil
 	local holding = false
 	local pending: InputObject? = nil
@@ -117,12 +137,13 @@ function Controller.start()
 		hammer:Stop()
 		dial(nil)
 	end
-	remote.OnClientEvent:Connect(function(id: number, at: number?)
+	remote.OnClientEvent:Connect(function(id: number, at: number?, seconds: number?)
 		-- An old cancellation can arrive after R was pressed again.
 		if id ~= requestId or not holding then
 			return
 		end
 		if at then
+			duration = seconds or 5
 			started = at
 			hammer:Play()
 		else
@@ -131,8 +152,7 @@ function Controller.start()
 		end
 	end)
 
-	local function nearest()
-		local car = workspace:FindFirstChild("EscapePickup")
+	local function atStation(car: Instance?)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if
@@ -146,7 +166,10 @@ function Controller.start()
 		then
 			return
 		end
-		local body = car.Body_Node.Body
+		local body = Targets.body(car)
+		if not body or (car.Name == "Relay07" and not Targets.inside(body, root.Position)) then
+			return
+		end
 		local reach = car:GetAttribute("Reach")
 		local outside = body.CFrame:PointToObjectSpace(root.Position):Abs() - body.Size / 2
 		if outside:Max(Vector3.zero).Magnitude > reach then
@@ -186,10 +209,17 @@ function Controller.start()
 		return best,
 			item,
 			"Hold R  ·  " .. (if item.Name == "FuelCan"
-				then "Refuel truck"
+				then (if car.Name == "Relay07" then "Refuel generator" else "Refuel truck")
 				else "Install " .. names[item.Name][1])
 	end
 
+	local function nearest()
+		local p, item, message = atStation(workspace:FindFirstChild("Relay07"))
+		if message then
+			return p, item, message
+		end
+		return atStation(workspace:FindFirstChild("EscapePickup"))
+	end
 	input.InputBegan:Connect(function(key, processed)
 		if processed or key.KeyCode ~= Enum.KeyCode.R or holding or pending then
 			return
@@ -225,16 +255,21 @@ function Controller.start()
 	input.WindowFocusReleased:Connect(stop)
 	player:GetAttributeChangedSignal("InventorySlot"):Connect(stop)
 	game:GetService("RunService").RenderStepped:Connect(function()
-		updateCard(aimedTruck())
-		local car = workspace:FindFirstChild("EscapePickup")
-		if started and car then
-			dial(
-				math.clamp(
-					(workspace:GetServerTimeNow() - started) / car:GetAttribute("Duration"),
-					0,
-					1
-				)
-			)
+		local eta = workspace:GetAttribute("RescueETA")
+		local char = player.Character
+		rescue.Visible = eta ~= nil
+			and char ~= nil
+			and char:GetAttribute("Role") ~= "Bigfoot"
+			and not player:GetAttribute("Escaped")
+		if rescue.Visible then
+			local remaining = math.ceil(eta - workspace:GetServerTimeNow())
+			rescue.Text = if remaining > 0
+				then ("Rescue confirmed  ·  Helipad in %ds"):format(remaining)
+				else "Rescue confirmed  ·  Bring a flare gun to the helipad"
+		end
+		updateCard(aimedTarget())
+		if started then
+			dial(math.clamp((workspace:GetServerTimeNow() - started) / duration, 0, 1))
 			hint.Text = ""
 		else
 			local _, _, message = nearest()
