@@ -1,17 +1,14 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local YardLights = {}
 
 function YardLights.start()
-	local yard = workspace:FindFirstChild("RadioYard")
-	if not yard then
-		return
-	end
 	local function update()
 		local hour = Lighting.ClockTime
 		local night = (hour >= 18 or hour < 6) and not workspace:GetAttribute("NightEnded")
-		for _, lamp in yard:GetChildren() do
-			if lamp.Name == "YardLamp" then
+		for _, lamp in CollectionService:GetTagged("RadioYardLamp") do
+			if lamp:IsDescendantOf(workspace) then
 				local glass = lamp.Glass
 				glass.Material = if night then Enum.Material.Neon else Enum.Material.Plastic
 				glass.Color = if night
