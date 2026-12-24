@@ -237,6 +237,11 @@ local function step(rig: Rig, dt: number)
 		) / total
 		else 1
 	local baseSpeed = if crouching then Config.Bigfoot.CROUCH_SPEED else Config.Bigfoot.WALK_SPEED
+	-- The camera flash slows him down (BigfootStatusSystem).
+	local slowUntil = rig.character:GetAttribute("SlowUntil")
+	if typeof(slowUntil) == "number" and workspace:GetServerTimeNow() < slowUntil then
+		mult *= rig.character:GetAttribute("SlowFactor") :: number
+	end
 	humanoid.WalkSpeed = approach(humanoid.WalkSpeed, baseSpeed * mult, SPEED_RATE, dt)
 
 	-- Weights and playback speed -----------------------------------------------------------
