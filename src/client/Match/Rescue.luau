@@ -5,6 +5,8 @@ local Rules = require(storage.Shared.RescueRules)
 local Targets = require(storage.Shared.RepairTargets)
 local Flare = require(script.Parent.Flare)
 local Rescue = {}
+-- True while the microphone is in reach: R calls for help instead of reloading a gun.
+Rescue.atMicrophone = false
 local warningUntil = 0
 local warning = ""
 local function gunIn(inventory: Instance, slot: number)
@@ -46,9 +48,9 @@ local function radioWaves(gui: ScreenGui, mount: BasePart)
 	board.LightInfluence = 0
 	board.Parent = gui
 	local bands = {}
-	for i = 1, 7 do
+	for _ = 1, 7 do
 		local row = {}
-		for j = 1, 16 do
+		for _ = 1, 16 do
 			local line = Instance.new("Frame")
 			line.BorderSizePixel = 0
 			line.AnchorPoint = Vector2.one / 2
@@ -181,6 +183,7 @@ function Rescue.start(gui: ScreenGui, template: TextLabel, inventory: Instance)
 		end
 		Flare.equip(gun)
 		local h, within = nearby()
+		Rescue.atMicrophone = within == true
 		if not within then
 			release()
 		end

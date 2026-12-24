@@ -220,6 +220,12 @@ local function update(dt: number)
 		* CFrame.Angles(0, 0, math.rad(bobRoll + roll))
 end
 
+-- Turns the look by radians (weapon recoil). Shows on the next frame.
+function SurvivorFirstPersonController.addLook(yawBy: number, pitchBy: number)
+	yaw += yawBy
+	pitch = math.clamp(pitch + pitchBy, -PITCH_LIMIT, PITCH_LIMIT)
+end
+
 local function activate(character: Model)
 	if active then
 		return

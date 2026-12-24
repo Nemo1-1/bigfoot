@@ -1,5 +1,5 @@
 --!strict
--- Display copy follows docs/Механики.md. Healing values are provisional.
+-- Display copy follows docs/Механики.md; stats live in ItemConfig.
 local items: { [string]: { string } } = {
 	Revolver = {
 		"Revolver",
@@ -102,6 +102,14 @@ local items: { [string]: { string } } = {
 		"Electrical equipment. Holds the fuse that protects the radio tower power circuit.",
 	},
 	BearTrap = { "Bear Trap", "Trap. Catches Bigfoot for 4 seconds and deals 30 damage." },
+	Net = {
+		"Net",
+		"Trap. Hang it from a tree or a wall. It drops on Bigfoot and holds him for 6 seconds.",
+	},
+	BangGun = {
+		"BANG Gun",
+		"Weapon. A spring-loaded fist. Knocks Bigfoot back 15 studs and stuns him for 3 seconds.",
+	},
 	SmokeGrenade = {
 		"Smoke Grenade",
 		"Defense equipment. Blocks Bigfoot’s view for 15 seconds. Use the cover to escape.",
