@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config).Survivor
+local ItemConfig = require(ReplicatedStorage.Shared.ItemConfig)
+local ItemState = require(script.Parent.Parent.Items.ItemState)
 
 local InventorySystem = {}
 local remote: RemoteEvent
@@ -14,6 +16,12 @@ local origins: { [Model]: Instance } = {}
 function InventorySystem.consume(item: Model)
 	origins[item] = nil
 	item:Destroy()
+end
+
+-- Moves an item out of the inventory into the world for good (a set trap, a thrown grenade).
+function InventorySystem.take(item: Model, parent: Instance)
+	origins[item] = nil
+	item.Parent = parent
 end
 
 local function restore(item: Model)
@@ -87,10 +95,33 @@ local function pickup(
 		return
 	end
 
+	ItemState.ensure(expected)
+	-- Ammunition tops up a stack of the same kind first.
+	local ammo = ItemConfig.Ammo[expected.Name]
+	if ammo then
+		for i = 1, Config.INVENTORY_SLOTS do
+			local slot = inventory:FindFirstChild(tostring(i))
+			local stack = slot and slot:FindFirstChildOfClass("Model")
+			local kind = stack and ItemConfig.Ammo[stack.Name]
+			if stack and kind and kind.KIND == ammo.KIND then
+				local held = stack:GetAttribute("Rounds") :: number
+				local extra = expected:GetAttribute("Rounds") :: number
+				local moved = math.clamp(kind.STACK - held, 0, extra)
+				stack:SetAttribute("Rounds", held + moved)
+				expected:SetAttribute("Rounds", extra - moved)
+				if extra - moved <= 0 then
+					InventorySystem.consume(expected)
+					return
+				end
+			end
+		end
+	end
+
 	for i = 1, Config.INVENTORY_SLOTS do
 		local slot = inventory:FindFirstChild(tostring(i))
 		if slot and not slot:FindFirstChildOfClass("Model") then
 			settle(expected)
+			ItemState.disarm(expected)
 			origins[expected] = expected.Parent
 			expected.Parent = slot
 			return
@@ -227,6 +258,7 @@ function InventorySystem.start()
 	if display and assets then
 		for _, item in display:GetChildren() do
 			if item:IsA("Model") and assets:FindFirstChild(item.Name) then
+				ItemState.ensure(item)
 				item:AddTag("PickupItem")
 			end
 		end

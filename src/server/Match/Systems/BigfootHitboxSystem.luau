@@ -69,19 +69,13 @@ function BigfootHitboxSystem.attach(character: Model)
 	end)
 end
 
--- Returns the hit box name ("Body"/"Head") if hitPos was inside Bigfoot's hitbox at the moment
--- the attacker saw it. renderTime comes from the attacker's client: Entity.GetTargetRenderTime(target).
--- The pose (standing or crouching) is the current one, not rewound.
-function BigfootHitboxSystem.checkHit(
-	character: Model,
-	hitPos: Vector3,
-	renderTime: number?
-): string?
+-- Bigfoot's root where the attacker saw it. renderTime comes from the attacker's client:
+-- Entity.GetTargetRenderTime(target). Without it, or without history, the current pose.
+function BigfootHitboxSystem.rootAt(character: Model, renderTime: number?): CFrame?
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return nil
 	end
-	local rootCFrame = root.CFrame
 	if renderTime then
 		local chrono = ChronoSetup.get()
 		local entity = chrono.Holder.GetEntityFromModel(character)
@@ -93,8 +87,73 @@ function BigfootHitboxSystem.checkHit(
 			)
 		local wasAt = rewindTo and chrono.Entity.GetAt(entity, rewindTo)
 		if typeof(wasAt) == "CFrame" then
-			rootCFrame = wasAt
+			return wasAt
 		end
+	end
+	return root.CFrame
+end
+
+-- Distance along a unit direction to the first face of a box, or nil. 0 when starting inside.
+local function enterBox(box: CFrame, size: Vector3, origin: Vector3, direction: Vector3): number?
+	local from, along = box:PointToObjectSpace(origin), box:VectorToObjectSpace(direction)
+	local near, far = 0, math.huge
+	for _, axis in { "X", "Y", "Z" } do
+		local o, d = (from :: any)[axis] :: number, (along :: any)[axis] :: number
+		local half = (size :: any)[axis] / 2
+		if math.abs(d) < 1e-6 then
+			if math.abs(o) > half then
+				return nil
+			end
+		else
+			local a, b = (-half - o) / d, (half - o) / d
+			near, far = math.max(near, math.min(a, b)), math.min(far, math.max(a, b))
+			if near > far then
+				return nil
+			end
+		end
+	end
+	return near
+end
+
+local HEAD_PRIORITY = 1 -- studs: a line that enters both boxes this close together hits the head
+
+-- Tests a line against the hitboxes in the pose from rootAt(). Returns "Head" / "Body" and the
+-- distance. The pose (standing or crouching) is the current one, not rewound.
+function BigfootHitboxSystem.raycast(
+	character: Model,
+	origin: Vector3,
+	direction: Vector3,
+	length: number,
+	renderTime: number?
+): (string?, number)
+	local root = BigfootHitboxSystem.rootAt(character, renderTime)
+	if not root then
+		return nil, length
+	end
+	local pose = specs(character:GetAttribute(CROUCH_ATTRIBUTE) == true)
+	local function enter(name: string): number?
+		local spec = pose[name]
+		return enterBox(root * CFrame.new(spec.OFFSET), spec.SIZE, origin, direction)
+	end
+	local head, body = enter("Head"), enter("Body")
+	if head and head <= length and (not body or head <= body + HEAD_PRIORITY) then
+		return "Head", head
+	elseif body and body <= length then
+		return "Body", body
+	end
+	return nil, length
+end
+
+-- Returns the hit box name ("Body"/"Head") if hitPos was inside Bigfoot's hitbox at the moment
+-- the attacker saw it.
+function BigfootHitboxSystem.checkHit(
+	character: Model,
+	hitPos: Vector3,
+	renderTime: number?
+): string?
+	local rootCFrame = BigfootHitboxSystem.rootAt(character, renderTime)
+	if not rootCFrame then
+		return nil
 	end
 	local slack = Config.Bigfoot.HITBOX_TOLERANCE
 	local pose = specs(character:GetAttribute(CROUCH_ATTRIBUTE) == true)
