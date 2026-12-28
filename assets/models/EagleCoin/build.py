@@ -13,6 +13,19 @@ def blur(a):
     for axis in (0,1):
         a=(np.roll(a,1,axis)+2*a+np.roll(a,-1,axis))/4
     return a
+# Leave the field between the wings unstruck on both faces.
+row,col=np.mgrid[:h,:w]
+dist=((abs(col-101)/17)**3+(abs(h-1-row-49)/26)**3)**(1/3)
+field=np.clip((1.16-dist)/.28,0,1)
+patina=np.random.default_rng(42).normal(size=(h,w))
+bronze=lum.copy()
+mask=dist<1.05
+bronze[mask]=.44
+for _ in range(500):
+    bronze[mask]=blur(bronze)[mask]
+bronze+=.052*blur(patina)+.061*blur(blur(blur(patina)))
+lum=lum*(1-field)+bronze*field
+
 def sample(a,x,y):
     X=np.clip(100+102*x,0,w-1.01)
     Y=np.clip(h-113+106*y,0,h-1.01)
