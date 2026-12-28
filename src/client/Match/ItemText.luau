@@ -11,7 +11,7 @@ local items: { [string]: { string } } = {
 	},
 	Shotgun = {
 		"Hunting Shotgun",
-		"Weapon. Deals 120 damage per shot. Holds 2 shotgun shells. Save a shot for close range.",
+		"Weapon. Deals up to 60 body damage per shot. Holds 2 shotgun shells. Save a shot for close range.",
 	},
 	AmmoShotgun = {
 		"Shotgun Ammo",

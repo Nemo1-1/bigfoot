@@ -433,20 +433,23 @@ end
 
 local function applyFov(camera: Camera, tool: Model?)
 	local share = ViewModel.aimShare()
-	local target: number? = nil
-	if tool then
-		local gun = ItemConfig.Firearms[tool.Name]
-		target = if gun
-			then gun.AIM_FOV
-			elseif tool.Name == "Camera" then ItemConfig.Camera.AIM_FOV
-			else nil
-	end
-	if target and share > 0.01 then
-		local base = baseFov or camera.FieldOfView
-		baseFov = base
+	if tool and canAim(tool.Name) and share > 0.01 then
+		if not baseFov then
+			-- HorrorEffects otherwise overwrites the zoom with its breathing effect.
+			player:SetAttribute("FovLocked", true)
+			baseFov = camera.FieldOfView
+		end
+		local base = baseFov
+		-- A 1.10x increase in image size scales the tangent of the half-angle.
+		local target = if tool.Name == "Camera"
+			then ItemConfig.Camera.AIM_FOV
+			else math.deg(2 * math.atan(math.tan(math.rad(base) / 2) / 1.1))
 		camera.FieldOfView = base + (target - base) * share
 	elseif baseFov then
-		camera.FieldOfView = baseFov
+		if not player:GetAttribute("InCutscene") then
+			camera.FieldOfView = baseFov
+		end
+		player:SetAttribute("FovLocked", nil)
 		baseFov = nil
 	end
 end
@@ -476,12 +479,7 @@ local function step(dt: number)
 		if ViewModel.current() then
 			ViewModel.clear()
 		end
-		-- A cutscene owns the camera now: forget the zoom instead of writing to it.
-		if player:GetAttribute("InCutscene") then
-			baseFov = nil
-		else
-			applyFov(camera, nil)
-		end
+		applyFov(camera, nil)
 		recoil, settle = Vector2.zero, Vector2.zero
 		Hud.show(false)
 		return

@@ -45,7 +45,6 @@ export type Firearm = {
 	RECOIL_PITCH: number,
 	RECOIL_YAW: number,
 	RECOIL_BACK: number,
-	AIM_FOV: number,
 }
 
 ItemConfig.Firearms = {
@@ -64,10 +63,9 @@ ItemConfig.Firearms = {
 		RECOIL_PITCH = 2.6, -- degrees
 		RECOIL_YAW = 0.7,
 		RECOIL_BACK = 0.16, -- studs
-		AIM_FOV = 52,
 	},
 	Shotgun = {
-		DAMAGE = 15, -- APPROVED total of 120 = 8 pellets
+		DAMAGE = 7.5, -- 8 pellets, 60 damage on a full body hit
 		MAGAZINE = 2, -- APPROVED
 		AMMO = "Shotgun",
 		COOLDOWN = 0.6, -- TEMP
@@ -92,7 +90,6 @@ ItemConfig.Firearms = {
 		RECOIL_PITCH = 6,
 		RECOIL_YAW = 1.4,
 		RECOIL_BACK = 0.34,
-		AIM_FOV = 58,
 	},
 } :: { [string]: Firearm }
 

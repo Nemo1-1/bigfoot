@@ -64,6 +64,11 @@ function BigfootHitboxSystem.attach(character: Model)
 		box.Parent = character
 	end
 	place(character, root)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid:AddTag("BigfootTarget")
+	end
 	character:GetAttributeChangedSignal(CROUCH_ATTRIBUTE):Connect(function()
 		place(character, root)
 	end)
