@@ -29,7 +29,6 @@ local HELD: { [string]: string } = {
 	FirstAidKit = "Healing",
 	Bandage = "Healing",
 	BearTrap = "Setting trap",
-	Net = "Rigging net",
 	WalkieTalkie = "",
 }
 
@@ -88,15 +87,7 @@ local function ammoIn(gun: Model): number
 end
 
 local function reserveFor(kind: string): number
-	local total = 0
-	for _, slot in inventory:GetChildren() do
-		local stack = slot:FindFirstChildOfClass("Model")
-		local ammo = stack and ItemConfig.Ammo[stack.Name]
-		if ammo and ammo.KIND == kind then
-			total += number(stack, "Rounds")
-		end
-	end
-	return total
+	return number(player, kind .. "Reserve")
 end
 
 -- What the server needs to rewind Bigfoot to the picture on this screen.
@@ -229,25 +220,13 @@ local function useBegin()
 		end, time)
 	elseif name == "Camera" then
 		takePhoto(tool)
-	elseif name == "BangGun" then
-		if workspace:GetServerTimeNow() < number(tool, "SpringReadyAt") then
-			return
-		end
-		readyAt = clock + ItemConfig.BangGun.COOLDOWN
-		ask("Use")
-		ViewModel.play("Bang", 0.9)
-		ViewModel.kick(0.12, 5)
-		Sounds.play("spring_bang")
+
 	elseif name == "SmokeGrenade" then
 		local time = ItemConfig.SmokeGrenade.THROW_TIME
 		readyAt = clock + time + 0.4
 		ask("Use")
 		ViewModel.play("Throw", time)
-		task.delay(time * 0.35, function()
-			if item == tool then
-				Sounds.play("pin_pull")
-			end
-		end)
+		Sounds.play("pin_pull")
 	elseif HELD[name] then
 		holding = true
 		readyAt = clock + 0.3
@@ -275,7 +254,6 @@ local function canAim(name: string): boolean
 	return ItemConfig.Firearms[name] ~= nil
 		or name == "Camera"
 		or name == "PepperSpray"
-		or name == "BangGun"
 end
 
 local function parry()
@@ -301,10 +279,21 @@ local function tryReload(): boolean
 		return false
 	end
 	local clock = os.clock()
-	if clock >= busyUntil and clock >= readyAt then
-		busyUntil = clock + 0.4 -- until the server's ReloadOpen arrives
-		action:FireServer("Reload")
+	if clock < busyUntil then
+		return true
 	end
+	if clock < readyAt then
+		-- A reload pressed during recoil begins as soon as the gun is ready.
+		local afterShot = readyAt
+		task.delay(afterShot - clock, function()
+			if item == gun and readyAt == afterShot and os.clock() >= busyUntil then
+				tryReload()
+			end
+		end)
+		return true
+	end
+	busyUntil = clock + 0.4
+	action:FireServer("Reload")
 	return true
 end
 
@@ -381,21 +370,16 @@ end
 
 local function updateReadout(tool: Model?)
 	if not tool then
-		Hud.readout("", "", "", false)
+		Hud.readout("", "", nil, false)
 		return
 	end
 	local name = tool.Name
-	local hint = ItemConfig.Hints[name] or ""
+	local hint = ItemConfig.Hints[name]
 	local gun = ItemConfig.Firearms[name]
 	local now = workspace:GetServerTimeNow()
 	if gun then
 		local ammo, reserve = ammoIn(tool), reserveFor(gun.AMMO)
-		local unit = if gun.AMMO == "Shotgun" then "shells" else "rounds"
-		Hud.readout(`{ammo} / {gun.MAGAZINE}`, `{reserve} {unit} in the pack`, hint, ammo == 0)
-	elseif ItemConfig.Ammo[name] then
-		local spec = ItemConfig.Ammo[name]
-		local unit = if spec.KIND == "Shotgun" then "shotgun shells" else "pistol rounds"
-		Hud.readout(`{number(tool, "Rounds")} / {spec.STACK}`, unit, "", false)
+		Hud.ammo(ammo, gun.MAGAZINE, reserve, hint)
 	elseif name == "PepperSpray" then
 		local charges = number(tool, "Charges")
 		Hud.readout(`{charges} / {ItemConfig.PepperSpray.CHARGES}`, "charges", hint, charges == 0)
@@ -412,14 +396,7 @@ local function updateReadout(tool: Model?)
 			hint,
 			false
 		)
-	elseif name == "BangGun" then
-		local wait = number(tool, "SpringReadyAt") - now
-		Hud.readout(
-			"",
-			if wait > 0 then `Winding up {math.ceil(wait)} s` else "Loaded",
-			hint,
-			false
-		)
+
 	else
 		Hud.readout("", "", hint, false)
 	end
@@ -434,7 +411,11 @@ local function change(tool: Model?)
 	readyAt = os.clock() + ItemConfig.EQUIP_TIME
 	busyUntil = 0
 	bind(tool)
-	Sounds.play(if tool then "equip" else "holster")
+	if tool and ItemConfig.Firearms[tool.Name] then
+		Sounds.play("equip")
+	else
+		Sounds.play("holster")
+	end
 end
 
 local function applyRecoil(dt: number)
@@ -577,12 +558,7 @@ local function onEvent(kind: string, who: Player, a: any, b: any)
 		busyUntil = os.clock() + time + 0.15
 		local sounds = Sounds.RELOAD[tool.Name]
 		if sounds and sounds[name] then
-			local delayed = if name == "ReloadRound" then 0.62 else 0.4
-			task.delay(time * delayed, function()
-				if item == tool then
-					Sounds.play(sounds[name])
-				end
-			end)
+			Sounds.play(sounds[name])
 		elseif name == "Heal" then
 			Sounds.play("bandage")
 		elseif name == "Place" then
@@ -619,6 +595,16 @@ function ItemController.start()
 	action = remotes:WaitForChild("ItemAction") :: RemoteEvent
 	inventory = player:WaitForChild("Inventory")
 	Hud.start()
+	for key, unit in { PistolReserve = "PISTOL AMMO", ShotgunReserve = "SHOTGUN AMMO" } do
+		local previous = number(player, key)
+		player:GetAttributeChangedSignal(key):Connect(function()
+			local current = number(player, key)
+			if current > previous then
+				Hud.message(`+{current - previous}  {unit}`)
+			end
+			previous = current
+		end)
+	end
 	local event = remotes:WaitForChild("ItemEvent") :: RemoteEvent
 	event.OnClientEvent:Connect(onEvent)
 	local function equip()

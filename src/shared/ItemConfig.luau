@@ -29,7 +29,6 @@ ItemConfig.Control = table.freeze({
 ItemConfig.EQUIP_TIME = 0.4 -- TEMP: seconds before a freshly drawn item can be used
 ItemConfig.MAX_ORIGIN_DRIFT = 5 -- studs the client's camera may be from the server's head
 ItemConfig.MAX_PITCH = 1.45 -- radians
-ItemConfig.PLACE_REACH = 8 -- TEMP: studs from the head to where a trap goes
 
 export type Firearm = {
 	DAMAGE: number, -- per pellet
@@ -97,12 +96,12 @@ ItemConfig.Firearms = {
 	},
 } :: { [string]: Firearm }
 
--- Ammunition in a slot. ROUNDS is what one pickup holds, STACK what one slot holds.
+-- Loose ammunition goes straight to the player's reserve.
 ItemConfig.Ammo = {
-	AmmoPistol = { KIND = "Pistol", ROUNDS = 6, STACK = 12 }, -- APPROVED
-	AmmoShotgun = { KIND = "Shotgun", ROUNDS = 2, STACK = 4 }, -- APPROVED
-	ShotgunShell = { KIND = "Shotgun", ROUNDS = 1, STACK = 4 },
-} :: { [string]: { KIND: string, ROUNDS: number, STACK: number } }
+	AmmoPistol = { KIND = "Pistol", ROUNDS = 6 }, -- APPROVED
+	AmmoShotgun = { KIND = "Shotgun", ROUNDS = 2 }, -- APPROVED
+	ShotgunShell = { KIND = "Shotgun", ROUNDS = 1 },
+} :: { [string]: { KIND: string, ROUNDS: number } }
 
 export type Melee = {
 	DAMAGE: number,
@@ -147,16 +146,6 @@ ItemConfig.Camera = table.freeze({
 	RAISE_TIME = 0.3, -- TEMP: how long the camera must be at the eyes first
 })
 
-ItemConfig.BangGun = table.freeze({
-	STUN = 3, -- APPROVED
-	KNOCKBACK = 15, -- APPROVED, studs
-	SPAWN_CHANCE = 0.5, -- APPROVED: one at most per match
-	RANGE = 10, -- TEMP
-	HALF_ANGLE = 9, -- TEMP
-	KNOCK_TIME = 0.35, -- TEMP
-	COOLDOWN = 8, -- TEMP: winding the spring back
-})
-
 ItemConfig.Medical = {
 	-- HEAL / TIME APPROVED by the task of 2026-12-24. An interrupted kit keeps what is left.
 	FirstAidKit = { HEAL = 50, TIME = 5 },
@@ -168,14 +157,6 @@ ItemConfig.BearTrap = table.freeze({
 	DAMAGE = 30, -- APPROVED
 	PLACE_TIME = 1.4, -- TEMP
 	RADIUS = 2.6, -- TEMP
-})
-
-ItemConfig.Net = table.freeze({
-	HOLD = 6, -- APPROVED
-	PLACE_TIME = 1.8, -- TEMP
-	WIRE = 8, -- TEMP: tripwire length in studs
-	HEIGHT = 9.5, -- TEMP: how high the net hangs, above Bigfoot (~8.6)
-	RADIUS = 2.4, -- TEMP: distance from the wire that counts as a hit
 })
 
 ItemConfig.SmokeGrenade = table.freeze({
@@ -190,24 +171,34 @@ ItemConfig.WalkieTalkie = table.freeze({
 	STATIC_RANGE = 45, -- TEMP: how far the crackle carries, Bigfoot included
 })
 
--- What the hint line shows. Everything the player reads is in English.
+export type Control = { key: string, action: string }
+local gunControls = {
+	{ key = "LMB", action = "Fire" },
+	{ key = "RMB", action = "Aim" },
+	{ key = "R", action = "Reload" },
+}
+local healControls = { { key = "LMB", action = "Hold to heal" } }
 ItemConfig.Hints = {
-	Revolver = "LMB  Fire    RMB  Aim    R  Reload",
-	Shotgun = "LMB  Fire    RMB  Aim    R  Reload",
-	Knife = "LMB  Slash",
-	Shovel = "LMB  Swing    RMB  Parry",
-	PepperSpray = "LMB  Spray",
-	Camera = "RMB  Look through the lens    LMB  Take photo",
-	BangGun = "LMB  Punch",
-	FirstAidKit = "Hold LMB  Heal",
-	Bandage = "Hold LMB  Heal",
-	BearTrap = "Hold LMB  Set trap",
-	Net = "Hold LMB  Rig net on a tree or wall",
-	SmokeGrenade = "LMB  Throw",
-	WalkieTalkie = "Hold LMB  Talk",
-} :: { [string]: string }
+	Revolver = gunControls,
+	Shotgun = gunControls,
+	Knife = { { key = "LMB", action = "Slash" } },
+	Shovel = { { key = "LMB", action = "Swing" }, { key = "RMB", action = "Parry" } },
+	PepperSpray = { { key = "LMB", action = "Spray" } },
+	Camera = { { key = "RMB", action = "Focus" }, { key = "LMB", action = "Capture" } },
+	FirstAidKit = healControls,
+	Bandage = healControls,
+	BearTrap = { { key = "LMB", action = "Hold to set trap" } },
+	SmokeGrenade = { { key = "LMB", action = "Throw" } },
+	WalkieTalkie = { { key = "LMB", action = "Hold to talk" } },
+} :: { [string]: { Control } }
 
 ItemConfig.Rigs = {
+	BoltCutters = {
+		GRIP = Vector3.new(-0.25, -0.3, 0),
+		FORWARD = RIGHT,
+		UP = BACK,
+		POINTS = { LeftHand = Vector3.new(-0.25, 0.3, 0) },
+	},
 	Revolver = {
 		GRIP = Vector3.new(0, -0.118, -0.338),
 		FORWARD = BACK,
@@ -227,7 +218,7 @@ ItemConfig.Rigs = {
 		POINTS = {
 			Muzzle = Vector3.new(0, -0.414, -0.5),
 			Aim = Vector3.new(0, 0.52, 0.114),
-			LeftHand = Vector3.new(0, -0.094, -0.095),
+			LeftHand = Vector3.new(0, -0.62, -0.095),
 			Breech = Vector3.new(0, 0.33, 0.113),
 			Hinge = Vector3.new(0, -0.35, 0.088), -- the barrels tip about it (Shotgun_2)
 		},
@@ -273,12 +264,6 @@ ItemConfig.Rigs = {
 	Bandage = { GRIP = Vector3.zero, FORWARD = FRONT, UP = UP },
 	SmokeGrenade = { GRIP = Vector3.new(0, -0.033, 0), FORWARD = FRONT, UP = UP },
 	BearTrap = { GRIP = Vector3.new(-0.155, -0.4, 0), FORWARD = FRONT, UP = UP },
-	BangGun = {
-		GRIP = Vector3.new(0, -0.28, 0.3),
-		FORWARD = FRONT,
-		UP = UP,
-		POINTS = { Muzzle = Vector3.new(0, 0.2, -0.5) },
-	},
 } :: { [string]: Rig }
 
 ItemConfig.DefaultRig = { GRIP = Vector3.zero, FORWARD = FRONT, UP = UP } :: Rig

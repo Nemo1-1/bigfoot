@@ -11,7 +11,7 @@ local Hinges = require(script.Parent.Hinges)
 
 local ViewModel = {}
 
-local ARM = Vector3.new(0.23, 2, 0.23)
+local ARM = Vector3.new(0.48, 2, 0.48)
 local SHOULDER = Vector3.new(0.62, -1.9, 0.3) -- camera space, mirrored for the left arm
 local POCKET = Vector3.new(-0.5, -1.2, -0.45)
 local HOLSTER_TIME = 0.14
@@ -139,7 +139,8 @@ local function build(name: string, camera: Camera): View?
 	end
 	local size = high - low
 	local pose = Clips.pose(name)
-	local scale = pose.LENGTH / math.max(size.X, size.Y, size.Z, 0.01)
+	local longest = math.max(size.X, size.Y, size.Z, 0.01)
+	local scale = math.min(1.06, math.max(pose.LENGTH, 1.6) / longest)
 	for _, item in grip:GetChildren() do
 		if item:IsA("Attachment") then
 			points[item.Name] = item.Position * scale
@@ -455,7 +456,7 @@ function ViewModel.update(dt: number, camera: Camera, motion: Motion)
 	local left = if clip then Clips.left(clip.clip, t, resolve) else nil
 	left = left or rest
 	-- The fist closes from below and behind, so it does not hide the item.
-	local rightHand = base * Vector3.new(0, -0.05, 0.05)
+	local rightHand = base * Vector3.new(0, -0.11, 0.09)
 	put(current.right, placeArm(rightHand, 1, camera.CFrame))
 	put(current.left, placeArm(left or POCKET, -1, camera.CFrame))
 	local shown = if visible then 0 else 1

@@ -1,5 +1,5 @@
 --!strict
--- What items do to the world, drawn on each client: shots, impacts, jets, flashes, smoke, nets.
+-- What items do to the world, drawn on each client: shots, impacts, jets, flashes, smoke.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -532,83 +532,6 @@ function Effects.cloud(part: BasePart)
 		end
 		Debris:AddItem(host, 5)
 	end)
-end
-
--- The net over Bigfoot: ropes on a dome that settle on him and stay until it lets go.
-function Effects.net(bigfoot: Model, seconds: number)
-	local root = bigfoot:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return
-	end
-	local model = Instance.new("Model")
-	model.Name = "NetDrape"
-	local lines: { { part: Part, a: Vector3, b: Vector3 } } = {}
-	-- Dome points around the body: ring by ring from the crown to the ground.
-	local RINGS, SIDES = 5, 10
-	local crouching = bigfoot:GetAttribute("Crouching") == true
-	local top, bottom = if crouching then 1.6 else 5.2, -4.2
-	local function point(ring: number, side: number): Vector3
-		local down = ring / RINGS
-		local reach = 0.4 + 2.9 * math.sin(down * math.pi / 2) ^ 0.8
-		local angle = side / SIDES * 2 * math.pi + ring * 0.12
-		return Vector3.new(
-			math.cos(angle) * reach,
-			top + (bottom - top) * down ^ 1.5,
-			math.sin(angle) * reach * (if crouching then 1.4 else 1)
-		)
-	end
-	local function line(from: Vector3, to: Vector3)
-		local part = invisible(Vector3.new(0.08, 0.08, (to - from).Magnitude), CFrame.identity)
-		part.Transparency = 0
-		part.Color = Color3.fromRGB(139, 118, 84)
-		part.Material = Enum.Material.Fabric
-		part.Parent = model
-		table.insert(lines, { part = part, a = from, b = to })
-	end
-	for ring = 1, RINGS do
-		for side = 1, SIDES do
-			line(point(ring, side), point(ring, side % SIDES + 1))
-			line(point(ring - 1, side), point(ring, side))
-		end
-	end
-	model.Parent = folder
-	Sounds.play("net_fall", root)
-	local started = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.PreRender:Connect(function()
-		local age = os.clock() - started
-		if age > seconds or not root.Parent then
-			connection:Disconnect()
-			model:Destroy()
-			return
-		end
-		local fall = math.clamp(age / 0.35, 0, 1)
-		local lift = (1 - fall * fall) * 6
-		-- He struggles: the ropes shiver.
-		local shake = math.noise(age * 6, 3) * 0.16
-		local base = CFrame.new(root.Position + Vector3.yAxis * lift)
-			* CFrame.Angles(shake * 0.4, shake, shake * 0.4)
-		for _, piece in lines do
-			local from, to = base * piece.a, base * piece.b
-			piece.part.CFrame = CFrame.lookAt((from + to) / 2, to)
-		end
-	end)
-end
-
-function Effects.puff(position: Vector3)
-	local host =
-		invisible(Vector3.one * 0.05, CFrame.new(position) * CFrame.Angles(math.pi / 2, 0, 0))
-	emitter(host, {
-		texture = SMOKE,
-		color = flat(SURFACE_COLORS.hit_dirt),
-		size = NumberSequence.new(0.4, 2.2),
-		fade = NumberSequence.new(0.6, 1),
-		life = NumberRange.new(0.4, 0.9),
-		speed = NumberRange.new(2, 7),
-		spread = 70,
-		drag = 4,
-	}):Emit(12)
-	Debris:AddItem(host, 1.5)
 end
 
 function Effects.start()

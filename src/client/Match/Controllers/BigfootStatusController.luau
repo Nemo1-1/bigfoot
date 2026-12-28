@@ -161,9 +161,7 @@ local function drawOwn(character: Model)
 
 	local word, left = "", 0
 	if trap > 0 then
-		word, left =
-			(if character:GetAttribute("TrapKind") == "Net" then "CAUGHT IN A NET" else "TRAPPED"),
-			trap
+		word, left = "TRAPPED", trap
 	elseif stun > 0 then
 		word, left = "STUNNED", stun
 	elseif blind > 0 then

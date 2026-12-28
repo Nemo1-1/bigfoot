@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BigfootStatusSystem = require(script.Parent.Parent.Systems.BigfootStatusSystem)
-local InventorySystem = require(script.Parent.Parent.Systems.InventorySystem)
 local ItemConfig = require(ReplicatedStorage.Shared.ItemConfig)
 local ItemState = require(script.Parent.ItemState)
 local Session = require(script.Parent.Session)
@@ -93,31 +92,6 @@ function Firearms.fire(
 	end
 end
 
--- The stack this gun can load from.
-local function findAmmo(player: Player, kind: string): Model?
-	local inventory = player:FindFirstChild("Inventory")
-	if not inventory then
-		return nil
-	end
-	for _, slot in inventory:GetChildren() do
-		local stack = slot:FindFirstChildOfClass("Model")
-		local ammo = stack and ItemConfig.Ammo[stack.Name]
-		if stack and ammo and ammo.KIND == kind and ItemState.number(stack, "Rounds") > 0 then
-			return stack
-		end
-	end
-	return nil
-end
-
-local function spendRound(stack: Model)
-	local left = ItemState.number(stack, "Rounds") - 1
-	if left <= 0 then
-		InventorySystem.consume(stack)
-	else
-		stack:SetAttribute("Rounds", left)
-	end
-end
-
 -- Rounds go in one by one, so an interrupted reload keeps those already loaded.
 function Firearms.reload(session: Session.Session)
 	local item = session.item
@@ -129,7 +103,8 @@ function Firearms.reload(session: Session.Session)
 		return
 	end
 	local player = session.player
-	if not findAmmo(player, gun.AMMO) then
+	local key = gun.AMMO .. "Reserve"
+	if (player:GetAttribute(key) or 0) <= 0 then
 		Session.tell(player, "No ammo")
 		return
 	end
@@ -141,17 +116,16 @@ function Firearms.reload(session: Session.Session)
 	if not Session.wait(session, job, gun.RELOAD_OPEN) then
 		return
 	end
-	while ItemState.number(item, "Ammo") < gun.MAGAZINE and findAmmo(player, gun.AMMO) do
+	while ItemState.number(item, "Ammo") < gun.MAGAZINE and (player:GetAttribute(key) or 0) > 0 do
 		Session.emit("Action", player, "ReloadRound", gun.RELOAD_ROUND)
 		if not Session.wait(session, job, gun.RELOAD_ROUND) then
 			return
 		end
-		-- The stack may have been dropped meanwhile: look it up again.
-		local stack = findAmmo(player, gun.AMMO)
-		if not stack then
+		local left = player:GetAttribute(key) or 0
+		if left <= 0 then
 			break
 		end
-		spendRound(stack)
+		player:SetAttribute(key, left - 1)
 		item:SetAttribute("Ammo", ItemState.number(item, "Ammo") + 1)
 	end
 	Session.emit("Action", player, "ReloadClose", gun.RELOAD_CLOSE)

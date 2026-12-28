@@ -63,9 +63,16 @@ local GUN_BODY = { pitch = 0, follow = 1, grip = CFrame.identity }
 local HAND_BODY = { pitch = -38, follow = 0.35, grip = turn(38, 0, 0) }
 
 Clips.poses = {
+	BoltCutters = {
+		LENGTH = 2.65,
+		HIP = CFrame.new(0.75, -0.64, -1.38) * turn(6, 0, 0),
+		RUN = LOWERED,
+		LEFT = true,
+		BODY = { pitch = -12, follow = 1, grip = turn(12, 0, 0) },
+	},
 	Revolver = {
 		LENGTH = 1.45,
-		HIP = CFrame.new(0.42, -0.5, -1.02) * turn(2, 3, 0),
+		HIP = CFrame.new(0.46, -0.67, -1.24) * turn(0, 4, 0),
 		RUN = LOWERED,
 		AIM_DISTANCE = 1.3,
 		LEFT = true,
@@ -109,14 +116,6 @@ Clips.poses = {
 		LEFT = true,
 		BODY = { pitch = -8, follow = 1, grip = turn(8, 0, 0) },
 	},
-	BangGun = {
-		LENGTH = 1.2,
-		HIP = CFrame.new(0.44, -0.52, -0.98) * turn(3, 4, 0),
-		RUN = LOWERED,
-		AIM = CFrame.new(0.1, -0.44, -1.05),
-		LEFT = false,
-		BODY = GUN_BODY,
-	},
 	FirstAidKit = {
 		LENGTH = 0.78,
 		HIP = CFrame.new(0.5, -0.36, -1.1) * turn(4, 12, 0),
@@ -135,13 +134,6 @@ Clips.poses = {
 		LENGTH = 1.5,
 		HIP = CFrame.new(0.46, -0.62, -1.15) * turn(24, 18, -10),
 		RUN = CFrame.new(0, -0.14, 0.1) * turn(-10, 0, 0),
-		LEFT = false,
-		BODY = HAND_BODY,
-	},
-	Net = {
-		LENGTH = 0.95,
-		HIP = CFrame.new(0.32, -0.58, -1.12) * turn(8, 70, 0),
-		RUN = CFrame.new(0, -0.14, 0.1),
 		LEFT = false,
 		BODY = HAND_BODY,
 	},
@@ -441,18 +433,6 @@ local SPECIFIC: { [string]: { [string]: Clip } } = {
 				k(1, ZERO, ZERO),
 			},
 			arm = { a(0, 0, 0), a(0.2, -3, 0), a(1, 0, 0) },
-		},
-	},
-	BangGun = {
-		Bang = {
-			item = {
-				k(0, ZERO, ZERO),
-				k(0.07, v(0.02, 0.05, 0.16), v(13, 2, 0)),
-				k(0.3, v(0, -0.03, 0.06), v(-4, 0, 0)),
-				k(1, ZERO, ZERO),
-			},
-			open = { o(0, 0), o(0.08, 1), o(0.3, 0.9), o(1, 0) },
-			arm = { a(0, 0, 0), a(0.07, 26, 0), a(1, 0, 0) },
 		},
 	},
 	WalkieTalkie = {

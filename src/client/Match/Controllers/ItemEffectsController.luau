@@ -31,14 +31,14 @@ local function handOf(player: Player): BasePart?
 	return if arm and arm:IsA("BasePart") then arm else nil
 end
 
-local ACTION_SOUNDS: { [string]: { name: string, at: number }? } = {
-	Dry = { name = "dry_fire", at = 0 },
-	Bang = { name = "spring_bang", at = 0 },
-	Heal = { name = "bandage", at = 0 },
-	Place = { name = "trap_set", at = 0.4 },
-	Throw = { name = "pin_pull", at = 0.35 },
-	Parry = { name = "swing_light", at = 0 },
+local ACTION_SOUNDS: { [string]: string } = {
+	Dry = "dry_fire",
+	Heal = "bandage",
+	Place = "trap_set",
+	Throw = "pin_pull",
+	Parry = "swing_light",
 }
+
 local function onAction(player: Player, name: string, time: number)
 	local hand = handOf(player)
 	local character = player.Character
@@ -56,18 +56,9 @@ local function onAction(player: Player, name: string, time: number)
 		return
 	end
 	local reload = if typeof(item) == "string" then Sounds.RELOAD[item] else nil
-	local sound = reload and reload[name]
-	local delayed = if name == "ReloadRound" then 0.62 else 0.4
-	local own = ACTION_SOUNDS[name]
-	if not sound and own then
-		sound, delayed = own.name, own.at
-	end
+	local sound = (reload and reload[name]) or ACTION_SOUNDS[name]
 	if sound then
-		task.delay(time * delayed, function()
-			if hand.Parent then
-				Sounds.play(sound, hand)
-			end
-		end)
+		Sounds.play(sound, hand)
 	end
 end
 
@@ -127,10 +118,6 @@ local handlers: { [string]: (Player, any, any, any, any) -> () } = {
 		Effects.flash(origin, aim)
 		Sounds.play("shutter", origin)
 	end,
-	Punch = function(_, position)
-		Effects.puff(position)
-		Sounds.play("hit_flesh", position)
-	end,
 	Parried = function(_, position)
 		Effects.sparks(position, 22)
 		Sounds.play("parry", position)
@@ -138,19 +125,8 @@ local handlers: { [string]: (Player, any, any, any, any) -> () } = {
 	Broken = function(_, position)
 		Effects.splinters(position)
 	end,
-	Placed = function(_, _, position)
-		Sounds.play("trap_set", position)
-	end,
-	Sprung = function(_, item, bigfoot, position, seconds)
-		if item == "Net" then
-			if bigfoot then
-				Effects.net(bigfoot, seconds)
-			end
-		else
-			Sounds.play("trap_snap", position)
-			Effects.sparks(position - Vector3.yAxis * 3, 10)
-			Effects.puff(position - Vector3.yAxis * 3.5)
-		end
+	Sprung = function(_, _, _, position)
+		Sounds.play("trap_snap", position)
 	end,
 	Radio = function(player, on, listeners)
 		setRadio(player, on, listeners)

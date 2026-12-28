@@ -151,7 +151,6 @@ def make():
     s["bandage"] = mix(2.0, *[(i * 0.46, swell(ripple(0.42, 55, 700, 6500), 0.5, 0.8)) for i in range(4)])
     s["trap_set"] = mix(0.9, (0, 0.5 * ripple(0.4, 28, 500, 4000)), (0.12, 0.6 * click(700, 0.06)), (0.32, 0.6 * click(760, 0.06)), (0.62, 1.2 * click(560, 0.1)), (0.62, thump(200, 80, 0.12)))
     s["trap_snap"] = mix(1.1, (0, crush(decay(band(noise(0.12), 700, 14000), 0.05), 5)), (0, 1.2 * metal((390, 720, 1240, 2050, 3300), 0.75)), (0, 1.5 * thump(260, 70, 0.16)), (0.09, 0.4 * metal((520, 1330), 0.3)))
-    s["net_fall"] = mix(0.9, (0, swell(ripple(0.5, 50, 300, 3500), 0.7, 1.4)), (0.38, 1.4 * thump(140, 55, 0.18)), (0.38, decay(ripple(0.45, 80, 300, 4000), 0.4)))
     s["pin_pull"] = mix(0.35, (0, 0.6 * click(3300, 0.03)), (0.05, 0.4 * ripple(0.1, 100, 3000, 12000)), (0.14, metal((4100, 5600, 7300), 0.16) * 0.5), (0.14, 0.6 * click(2700, 0.03)))
     s["smoke_hiss"] = mix(5.0, (0, crush(decay(band(noise(0.3), 200, 5000), 0.15), 2)), (0.03, 0.8 * decay(hiss(4.9, 1200, 9000, 0.05, 1.5), 9, 0.05)), (0.03, 0.4 * decay(hiss(4.9, 200, 900, 0.1, 1.5), 9, 0.05)))
     s["radio_click"] = mix(0.16, (0, click(1500, 0.015, 0.2)), (0.02, 0.5 * hiss(0.09, 700, 3600, 0.004, 0.04)))
@@ -165,9 +164,6 @@ def make():
     ramp = np.linspace(0, 1, f)
     static[:f] = static[:f] * ramp + static[-f:] * (1 - ramp)
     s["radio_static"] = static[:-f]
-    k = t(0.8)
-    boing = np.sin(2 * np.pi * (170 * k + 14 * np.sin(2 * np.pi * 19 * k) / 19)) * np.exp(-k * 7)
-    s["spring_bang"] = mix(0.9, (0, crush(decay(band(noise(0.2), 250, 6000), 0.07), 4)), (0, 1.4 * thump(280, 60, 0.18)), (0.03, 0.7 * boing), (0.03, 0.25 * metal((910, 1430, 2210), 0.5)))
     k = t(3.0)
     s["ear_ring"] = (np.sin(2 * np.pi * 3950 * k) + 0.4 * np.sin(2 * np.pi * 4007 * k)) * np.minimum(k / 0.03, 1) * np.exp(-k * 1.5) * 0.5
     return s

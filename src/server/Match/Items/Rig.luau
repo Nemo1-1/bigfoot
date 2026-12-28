@@ -12,12 +12,11 @@ local ItemConfig = require(ReplicatedStorage.Shared.ItemConfig)
 local Rig = {}
 
 local folder: Folder
-local loose = Instance.new("Folder") -- code-built templates when ItemAssets has none
 
 local function parts(model: Model): { BasePart }
 	local list = {}
 	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item.Name ~= "DropCollider" and item.Name ~= "Rigging" then
+		if item:IsA("BasePart") and item.Name ~= "DropCollider" then
 			table.insert(list, item)
 		end
 	end
@@ -142,133 +141,9 @@ local function build(source: Model): Model?
 	return rig
 end
 
-local function block(
-	model: Model,
-	name: string,
-	size: Vector3,
-	at: CFrame,
-	color: Color3,
-	material: Enum.Material,
-	shape: Enum.PartType?
-)
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.CFrame = at
-	part.Color = color
-	part.Material = material
-	part.Shape = shape or Enum.PartType.Block
-	part.Anchored = true
-	part.CanCollide, part.CanTouch = false, false
-	part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	part.Parent = model
-	return part
-end
-
--- The two items without an imported model. A model with the same name in ItemAssets wins.
-local function makeBangGun(): Model
-	local model = Instance.new("Model")
-	model.Name = "BangGun"
-	local red, brass = Color3.fromRGB(142, 34, 28), Color3.fromRGB(176, 137, 66)
-	local wood, steel = Color3.fromRGB(86, 58, 38), Color3.fromRGB(96, 97, 100)
-	local roll = CFrame.Angles(0, math.pi / 2, 0)
-	block(
-		model,
-		"BangGun_1",
-		Vector3.new(0.24, 0.26, 0.62),
-		CFrame.new(0, 0.1, 0.12),
-		wood,
-		Enum.Material.Wood
-	)
-	block(
-		model,
-		"Barrel",
-		Vector3.new(0.52, 0.34, 0.34),
-		CFrame.new(0, 0.14, -0.3) * roll,
-		brass,
-		Enum.Material.Metal,
-		Enum.PartType.Cylinder
-	)
-	block(
-		model,
-		"Handle",
-		Vector3.new(0.17, 0.44, 0.2),
-		CFrame.new(0, -0.18, 0.3) * CFrame.Angles(0.3, 0, 0),
-		wood,
-		Enum.Material.Wood
-	)
-	block(
-		model,
-		"Trigger",
-		Vector3.new(0.05, 0.12, 0.05),
-		CFrame.new(0, -0.08, 0.1),
-		steel,
-		Enum.Material.Metal
-	)
-	block(
-		model,
-		"Fist",
-		Vector3.new(0.34, 0.32, 0.26),
-		CFrame.new(0, 0.14, -0.62),
-		red,
-		Enum.Material.Leather
-	)
-	-- The spring sits inside the barrel until the punch (Hinges.luau spreads it).
-	for i = 1, 6 do
-		block(
-			model,
-			"Coil_" .. i,
-			Vector3.new(0.05, 0.26 - i % 2 * 0.03, 0.26 - i % 2 * 0.03),
-			CFrame.new(0, 0.14, -0.2 - i * 0.045) * roll,
-			steel,
-			Enum.Material.Metal,
-			Enum.PartType.Cylinder
-		)
-	end
-	for i = -1, 1 do
-		block(
-			model,
-			"Fist",
-			Vector3.new(0.1, 0.12, 0.1),
-			CFrame.new(i * 0.11, 0.22, -0.74),
-			red,
-			Enum.Material.Leather
-		)
-	end
-	return model
-end
-
-local function makeNet(): Model
-	local model = Instance.new("Model")
-	model.Name = "Net"
-	local rope, dark = Color3.fromRGB(139, 118, 84), Color3.fromRGB(98, 82, 58)
-	for i = 1, 5 do
-		block(
-			model,
-			"Net_" .. i,
-			Vector3.new(0.9 - math.abs(i - 3) * 0.12, 0.24, 0.24),
-			CFrame.new(0, (i % 2) * 0.14, (i - 3) * 0.13) * CFrame.Angles(0, (i - 3) * 0.06, 0),
-			if i % 2 == 0 then dark else rope,
-			Enum.Material.Fabric,
-			Enum.PartType.Cylinder
-		)
-	end
-	for _, x in { -0.26, 0.26 } do
-		block(
-			model,
-			"Strap",
-			Vector3.new(0.07, 0.46, 0.72),
-			CFrame.new(x, 0.07, 0),
-			dark,
-			Enum.Material.Fabric
-		)
-	end
-	return model
-end
-
 function Rig.template(name: string): Model?
 	local assets = ServerStorage:FindFirstChild("ItemAssets")
-	local found = assets and assets:FindFirstChild(name) or loose:FindFirstChild(name)
+	local found = assets and assets:FindFirstChild(name)
 	return if found and found:IsA("Model") then found else nil
 end
 
@@ -305,14 +180,10 @@ function Rig.init()
 	folder = Instance.new("Folder")
 	folder.Name = "ItemRigs"
 	folder.Parent = ReplicatedStorage
-	loose.Name = "CodeItems"
-	loose.Parent = ServerStorage
-	makeBangGun().Parent = loose
-	makeNet().Parent = loose
 	-- Everything a survivor can carry gets its rig up front, so the first draw is instant.
 	local assets = ServerStorage:FindFirstChild("ItemAssets")
-	for _, library in { assets, loose } :: { Instance } do
-		for _, source in library:GetChildren() do
+	if assets then
+		for _, source in assets:GetChildren() do
 			if source:IsA("Model") and not source.Name:match("^BFImport_") then
 				Rig.get(source)
 			end

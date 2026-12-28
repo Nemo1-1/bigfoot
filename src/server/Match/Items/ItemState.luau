@@ -2,7 +2,6 @@
 -- What an item remembers. The state lives in attributes on the real model, so it follows the
 -- item through slots, drops and pickups and replicates to every client:
 --   Ammo (loaded rounds), Rounds (loose ammunition), Charges, Durability, HealLeft.
--- Armed marks a set trap; its extra parts are named "Rigging".
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ItemConfig = require(ReplicatedStorage.Shared.ItemConfig)
@@ -44,10 +43,10 @@ end
 -- Picking a set trap back up folds it.
 function ItemState.disarm(item: Model)
 	item:SetAttribute("Armed", nil)
-	for _, child in item:GetChildren() do
-		if child.Name == "Rigging" then
-			child:Destroy()
-		end
+	local scale = item:GetAttribute("FoldedScale")
+	if typeof(scale) == "number" then
+		item:ScaleTo(scale)
+		item:SetAttribute("FoldedScale", nil)
 	end
 end
 

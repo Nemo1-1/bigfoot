@@ -1,5 +1,5 @@
 --!strict
--- Pepper spray, camera and BANG gun: one press, one cone, one effect on Bigfoot.
+-- Pepper spray and camera: one press, one cone, one effect on Bigfoot.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -136,35 +136,6 @@ function Gadgets.photo(
 		BigfootStatusSystem.slow(hit.character, rules.SLOW, rules.SLOW_TIME)
 	end
 	PhotoAlbumSystem.add(player, card, hit.distance)
-end
-
-function Gadgets.bang(
-	session: Session.Session,
-	origin: unknown,
-	direction: unknown,
-	renderTime: unknown
-)
-	local item = session.item
-	if not item or not Session.idle(session) or charging(item, "SpringReadyAt") then
-		return
-	end
-	local rules = ItemConfig.BangGun
-	local from, aim = Session.aim(session.player, origin, direction)
-	if not from then
-		return
-	end
-	session.readyAt = os.clock() + AFTER_USE
-	item:SetAttribute("SpringReadyAt", workspace:GetServerTimeNow() + rules.COOLDOWN)
-	Session.emitOthers("Action", session.player, "Bang", 0.9)
-	local hit = Targeting.cone(from, aim, rules.RANGE, rules.HALF_ANGLE, Session.time(renderTime))
-	if hit then
-		Session.emit("Punch", session.player, hit.position)
-		if BigfootStatusSystem.control(hit.character, "Stun", rules.STUN) then
-			BigfootStatusSystem.push(hit.character, aim, rules.KNOCKBACK, rules.KNOCK_TIME)
-		else
-			Session.tell(session.player, "Bigfoot shrugs it off")
-		end
-	end
 end
 
 return Gadgets

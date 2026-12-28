@@ -17,7 +17,6 @@ export type Kind = "Stun" | "Blind" | "Trap"
 local BigfootStatusSystem = {}
 
 local held: { [Model]: BasePart } = {}
-local pushes: { [Model]: { from: Vector3, to: Vector3, at: number, time: number } } = {}
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -104,74 +103,15 @@ function BigfootStatusSystem.slow(character: Model, share: number, seconds: numb
 	character:SetAttribute("SlowUntil", now() + seconds)
 end
 
--- Slides a stunned Bigfoot along the ground, stopping short of walls and ledges.
-function BigfootStatusSystem.push(
-	character: Model,
-	direction: Vector3,
-	distance: number,
-	seconds: number
-)
-	local root = held[character]
-	local flat = direction * Vector3.new(1, 0, 1)
-	if not root or flat.Magnitude < 1e-3 then
-		return
-	end
-	flat = flat.Unit
-	local params = RaycastParams.new()
-	params.RespectCanCollide = true
-	local ignore: { Instance } = {}
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			table.insert(ignore, player.Character)
-		end
-	end
-	params.FilterDescendantsInstances = ignore
-	local half = math.max(root.Size.X, root.Size.Z) / 2
-	local wall =
-		workspace:Blockcast(root.CFrame, root.Size - Vector3.one * 0.2, flat * distance, params)
-	local reach = if wall then math.max(wall.Distance - 0.2, 0) else distance
-	local height = root.Position.Y
-	local below = workspace:Raycast(root.Position, -Vector3.yAxis * 14, params)
-	local above = if below then height - below.Position.Y else nil
-	-- Follow the ground in short steps and stop where it falls away.
-	local target = root.Position
-	local steps = math.max(1, math.ceil(reach / 1.5))
-	for i = 1, steps do
-		local spot = root.Position + flat * (reach * i / steps)
-		if above then
-			local floor = workspace:Raycast(
-				Vector3.new(spot.X, target.Y + half, spot.Z),
-				-Vector3.yAxis * 18,
-				params
-			)
-			if not floor or math.abs(floor.Position.Y + above - target.Y) > 3 then
-				break
-			end
-			spot = Vector3.new(spot.X, floor.Position.Y + above, spot.Z)
-		end
-		target = spot
-	end
-	pushes[character] = { from = root.Position, to = target, at = os.clock(), time = seconds }
-end
-
 local function step()
 	for character, root in held do
 		if not character.Parent or not root.Parent then
-			held[character], pushes[character] = nil, nil
+			held[character] = nil
 			continue
-		end
-		local push = pushes[character]
-		if push then
-			local t = math.clamp((os.clock() - push.at) / push.time, 0, 1)
-			local eased = 1 - (1 - t) ^ 3
-			root.CFrame = CFrame.new(push.from:Lerp(push.to, eased)) * root.CFrame.Rotation
-			if t >= 1 then
-				pushes[character] = nil
-			end
 		end
 		local humanoid = alive(character)
 		if not humanoid or BigfootStatusSystem.canAct(character) then
-			held[character], pushes[character] = nil, nil
+			held[character] = nil
 			root.Anchored = false
 		end
 	end

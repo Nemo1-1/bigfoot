@@ -3,137 +3,129 @@
 local items: { [string]: { string } } = {
 	Revolver = {
 		"Revolver",
-		"Weapon. Deals 30 damage per shot. Load up to 6 pistol rounds. Headshots deal double damage.",
+		"30 damage   /   6 rounds   /   2× headshot",
 	},
 	AmmoPistol = {
 		"Pistol Ammo",
-		"Ammunition. Six rounds for the revolver. One box fills an empty cylinder.",
+		"+6 rounds   /   Revolver",
 	},
 	Shotgun = {
 		"Hunting Shotgun",
-		"Weapon. Deals 120 damage per shot. Holds 2 shotgun shells. Save a shot for close range.",
+		"120 damage   /   2 shells   /   Close range",
 	},
 	AmmoShotgun = {
 		"Shotgun Ammo",
-		"Ammunition. Two shells for the hunting shotgun. Enough to load both barrels.",
+		"+2 shells   /   Shotgun",
 	},
-	ShotgunShell = { "Shotgun Shell", "Ammunition. A single round for the hunting shotgun." },
+	ShotgunShell = { "Shotgun Shell", "+1 shell   /   Shotgun" },
 	Knife = {
 		"Hunting Knife",
-		"Melee weapon. Deals 18 damage per strike. Swings faster than the shovel.",
+		"18 damage   /   Fast swing",
 	},
 	Shovel = {
 		"Shovel",
-		"Melee weapon. Deals 15 damage. A parry stuns Bigfoot for 1 second. Breaks after 3 parries.",
+		"15 damage   /   3 parries   /   1s stun",
 	},
 	FlareGun = {
 		"Flare Gun",
-		"Signal equipment. After the distress call, aim high from the top of the radio tower and press E.",
+		"After the radio call, aim high from the tower roof and fire.",
 	},
 	FlashlightPro = {
 		"High-Power Flashlight",
-		"Equipment. Casts a wider beam than the standard flashlight. Reaches 36 studs.",
+		"Wide beam   /   36 studs",
 	},
-	Battery = { "AA Battery", "Power supply. A small cell for portable electronics." },
+	Battery = { "AA Battery", "Power for portable electronics" },
 	WalkieTalkie = {
 		"Walkie-Talkie",
-		"Equipment. Talk to other radio users across the map. Bigfoot can hear the static up close.",
+		"Talk across the map. Bigfoot can hear nearby static.",
 	},
 	Camera = {
 		"Camera",
-		"Equipment. The flash blinds Bigfoot for 2 seconds and slows him by 30% for 3 seconds.",
+		"Flash   /   2s blind   /   30% slower for 3s",
 	},
 	Camcorder = {
 		"Camcorder",
-		"Recording equipment. A handheld video camera for documenting Bigfoot sightings.",
+		"Handheld video camera",
 	},
 	FirstAidKit = {
 		"First Aid Kit",
-		"Equipment. Treat serious wounds to recover 50 HP over 5 seconds.",
+		"+50 HP   /   5 seconds",
 	},
-	Bandage = { "Bandage", "Equipment. Wrap a minor wound to recover 20 HP over 3 seconds." },
+	Bandage = { "Bandage", "+20 HP   /   3 seconds" },
 	PepperSpray = {
 		"Pepper Spray",
-		"Defense equipment. Blinds Bigfoot for 4 seconds at close range. Holds 3 charges.",
+		"3 charges   /   4s blind   /   Close range",
 	},
 	FuelCan = {
 		"Fuel Can",
-		"Fuel. Fill the truck or power the radio tower generator. Both escape routes need fuel.",
+		"Fuel for the truck or the tower generator",
 	},
 	CarBattery = {
 		"Car Battery",
-		"Material. Connect it under the truck hood to power the starter.",
+		"Truck   /   Connect under the hood",
 	},
 	Wheel = {
 		"Wheel",
-		"Material. Fit it to the truck. You need two wheels before you can drive out.",
+		"Truck   /   Two wheels required",
 	},
 	SteeringWheel = {
 		"Steering Wheel",
-		"Material. Fit it to the steering column inside the truck so you can steer.",
+		"Truck   /   Fit to the steering column",
 	},
-	SparkPlug = { "Spark Plug", "Material. Install it in the truck engine to ignite the fuel." },
+	SparkPlug = { "Spark Plug", "Truck   /   Install in the engine" },
 	MotorOil = {
 		"Motor Oil",
-		"Material. Top up the oil under the truck hood before starting the engine.",
+		"Truck   /   Top up under the hood",
 	},
 	BoltCutters = {
 		"Bolt Cutters",
-		"Tool. Cut the chains on the shed and the supply crate. Can be used more than once.",
+		"Heavy-duty chain cutters",
 	},
 	Radio = {
 		"Radio Transmitter",
-		"Rescue equipment. The transmitter at the radio tower sends the helicopter distress call.",
+		"Radio tower   /   Send a distress call",
 	},
 	RadioBoard = {
 		"Radio Circuit Board",
-		"Material. Install this board in the tower radio to restore its circuitry.",
+		"Radio tower   /   Repair the transmitter",
 	},
 	Antenna = {
 		"Antenna",
-		"Material. Mount it at the radio tower so the distress call can reach the helicopter.",
+		"Radio tower   /   Mount the antenna",
 	},
 	AntennaCable = {
 		"Antenna Cable",
-		"Material. Connect the tower radio to its antenna to carry the signal.",
+		"Radio tower   /   Connect the antenna",
 	},
 	FuseBox = {
 		"Fuse Box",
-		"Electrical equipment. Holds the fuse that protects the radio tower power circuit.",
+		"Radio tower   /   Holds the power fuse",
 	},
-	BearTrap = { "Bear Trap", "Trap. Catches Bigfoot for 4 seconds and deals 30 damage." },
-	Net = {
-		"Net",
-		"Trap. Hang it from a tree or a wall. It drops on Bigfoot and holds him for 6 seconds.",
-	},
-	BangGun = {
-		"BANG Gun",
-		"Weapon. A spring-loaded fist. Knocks Bigfoot back 15 studs and stuns him for 3 seconds.",
-	},
+	BearTrap = { "Bear Trap", "30 damage   /   Holds Bigfoot for 4s" },
 	SmokeGrenade = {
 		"Smoke Grenade",
-		"Defense equipment. Blocks Bigfoot’s view for 15 seconds. Use the cover to escape.",
+		"15 seconds of smoke cover",
 	},
 	DriveBelt = {
 		"Drive Belt",
-		"Material. Fit it around the pulleys under the truck hood to restore the belt drive.",
+		"Truck   /   Fit around the engine pulleys",
 	},
 	StarterCord = {
 		"Starter Cord",
-		"Material. Attach it to the radio tower generator so you can pull the engine to life.",
+		"Radio tower   /   Start the generator",
 	},
 	Microphone = {
 		"Microphone",
-		"Material. Plug it into the tower radio to call for a rescue helicopter.",
+		"Radio tower   /   Call for a rescue helicopter",
 	},
-	Fuse = { "Fuse", "Material. Insert it in the fuse box at the radio tower to restore power." },
+	Fuse = { "Fuse", "Radio tower   /   Restore power at the fuse box" },
 	IgnitionKey = {
 		"Ignition Key",
-		"Vehicle key. Start the truck once the repairs are complete and the tank has fuel.",
+		"Start the truck after repairs and refueling.",
 	},
 	MasterKey = {
 		"Master Key",
-		"Unlocks doors and cages. Keep it in any slot and press E at the lock.",
+		"Press E at a locked door or cage. Works from any slot.",
 	},
 }
 return items

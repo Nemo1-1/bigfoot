@@ -31,6 +31,8 @@ local function restore(item: Model)
 end
 
 local function register(player: Player)
+	player:SetAttribute("PistolReserve", 0)
+	player:SetAttribute("ShotgunReserve", 0)
 	local inventory = Instance.new("Folder")
 	inventory.Name = "Inventory"
 	for i = 1, Config.INVENTORY_SLOTS do
@@ -43,6 +45,8 @@ end
 
 -- Return unspent items to the last pickup location on respawn or disconnect.
 local function release(player: Player)
+	player:SetAttribute("PistolReserve", 0)
+	player:SetAttribute("ShotgunReserve", 0)
 	local inventory = player:FindFirstChild("Inventory")
 	if inventory then
 		for _, slot in inventory:GetChildren() do
@@ -96,25 +100,16 @@ local function pickup(
 	end
 
 	ItemState.ensure(expected)
-	-- Ammunition tops up a stack of the same kind first.
 	local ammo = ItemConfig.Ammo[expected.Name]
 	if ammo then
-		for i = 1, Config.INVENTORY_SLOTS do
-			local slot = inventory:FindFirstChild(tostring(i))
-			local stack = slot and slot:FindFirstChildOfClass("Model")
-			local kind = stack and ItemConfig.Ammo[stack.Name]
-			if stack and kind and kind.KIND == ammo.KIND then
-				local held = stack:GetAttribute("Rounds") :: number
-				local extra = expected:GetAttribute("Rounds") :: number
-				local moved = math.clamp(kind.STACK - held, 0, extra)
-				stack:SetAttribute("Rounds", held + moved)
-				expected:SetAttribute("Rounds", extra - moved)
-				if extra - moved <= 0 then
-					InventorySystem.consume(expected)
-					return
-				end
-			end
+		local player = inventory.Parent
+		if player and player:IsA("Player") then
+			local key = ammo.KIND .. "Reserve"
+			local rounds = ItemState.number(expected, "Rounds")
+			player:SetAttribute(key, (player:GetAttribute(key) or 0) + rounds)
+			InventorySystem.consume(expected)
 		end
+		return
 	end
 
 	for i = 1, Config.INVENTORY_SLOTS do

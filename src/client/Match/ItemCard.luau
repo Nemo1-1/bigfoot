@@ -3,7 +3,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local items = require(script.Parent.ItemText)
 local DEPTH = 0.85
-local PAPER = "rbxassetid://105813174784383"
 
 local function label(parent: Instance, y: number, size: number, font: Enum.Font)
 	local text = Instance.new("TextLabel")
@@ -42,24 +41,26 @@ local function start(screen: ScreenGui, aim: () -> Model?)
 	surface.CanvasSize = Vector2.new(800, 328)
 	surface.Enabled = false
 	surface.Parent = plane
-	local paper = Instance.new("ImageLabel")
+	local paper = Instance.new("Frame")
 	paper.Size = UDim2.fromScale(1, 1)
-	paper.Image = PAPER
 	paper.BackgroundTransparency = 1
 	paper.Parent = surface
-	local edge = Instance.new("UIStroke")
-	edge.Color = Color3.fromRGB(148, 106, 68)
-	edge.Thickness = 4
-	edge.Parent = paper
-	local title = label(paper, 35, 52, Enum.Font.GothamBold)
-	local body = label(paper, 106, 34, Enum.Font.Gotham)
 
-	local line = Instance.new("ImageLabel")
+	local title = label(paper, 35, 48, Enum.Font.PermanentMarker)
+	title.TextWrapped = false
+	title.TextScaled = true
+	title.Size = UDim2.fromOffset(704, 60)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 48
+	limit.Parent = title
+	title.TextColor3 = Color3.fromRGB(245, 203, 135)
+	local body = label(paper, 106, 34, Enum.Font.Oswald)
+
+	local line = Instance.new("Frame")
 	line.Name = "Pointer"
 	line.AnchorPoint = Vector2.new(0.5, 0.5)
 	line.BackgroundColor3 = Color3.fromRGB(166, 125, 83)
 	line.BorderSizePixel = 0
-	line.Image = PAPER
 	line.Visible = false
 	line.Parent = screen
 
@@ -77,7 +78,7 @@ local function start(screen: ScreenGui, aim: () -> Model?)
 			current = target
 			if target then
 				local copy = items[target.Name]
-				title.Text = if copy then copy[1] else target.Name
+				title.Text = `[E]  {if copy then copy[1] else target.Name}`
 				body.Text = if copy then copy[2] else ""
 				highlight.Adornee = target
 			end
@@ -100,12 +101,11 @@ local function start(screen: ScreenGui, aim: () -> Model?)
 		end
 
 		highlight.OutlineTransparency = 1 - 0.62 * alpha
-		paper.ImageTransparency = 1 - 0.6 * alpha
-		edge.Transparency = 1 - 0.9 * alpha
+
 		title.TextTransparency, body.TextTransparency = 1 - alpha, 1 - alpha
 		title.TextStrokeTransparency, body.TextStrokeTransparency =
-			1 - alpha * 0.35, 1 - alpha * 0.35
-		line.BackgroundTransparency, line.ImageTransparency = 1 - alpha, 1 - alpha * 0.42
+			1 - alpha * 0.88, 1 - alpha * 0.88
+		line.BackgroundTransparency = 1 - alpha * 0.65
 
 		-- Keep motion in screen pixels even as the field of view changes.
 		local center = camera.ViewportSize / 2

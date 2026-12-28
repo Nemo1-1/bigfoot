@@ -37,10 +37,8 @@ type Use = (Session.Session, unknown, unknown, unknown) -> ()
 local uses: { [string]: Use } = {
 	PepperSpray = Gadgets.spray,
 	Camera = Gadgets.photo,
-	BangGun = Gadgets.bang,
 	SmokeGrenade = Smoke.throw,
 	BearTrap = Traps.place :: any,
-	Net = Traps.place :: any,
 	WalkieTalkie = Radio.talk :: any,
 }
 for name in ItemConfig.Firearms do
