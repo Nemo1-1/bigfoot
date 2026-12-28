@@ -16,6 +16,7 @@ export type Kind = "Stun" | "Blind" | "Trap"
 
 local BigfootStatusSystem = {}
 
+local dummy: Model? = nil
 local held: { [Model]: BasePart } = {}
 
 local function now(): number
@@ -50,6 +51,9 @@ function BigfootStatusSystem.targets(): { Model }
 		if character and alive(character) then
 			table.insert(list, character)
 		end
+	end
+	if dummy and dummy.Parent and alive(dummy) then
+		table.insert(list, dummy)
 	end
 	return list
 end
@@ -89,7 +93,7 @@ function BigfootStatusSystem.control(
 	end
 	character:SetAttribute(kind .. "Until", ends)
 	character:SetAttribute("ImmuneUntil", ends + ItemConfig.Control.IMMUNITY)
-	if kind ~= "Blind" then
+	if kind ~= "Blind" and character ~= dummy then
 		held[character] = root
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.Anchored = true
@@ -118,6 +122,10 @@ local function step()
 end
 
 function BigfootStatusSystem.start()
+	if RunService:IsStudio() and workspace:GetAttribute("ItemPlaytest") == true then
+		local spawnDummy = require(script.Parent.Parent.BigfootDummy)
+		dummy = spawnDummy()
+	end
 	RunService.Heartbeat:Connect(step)
 end
 
