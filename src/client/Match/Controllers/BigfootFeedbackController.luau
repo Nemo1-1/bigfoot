@@ -7,7 +7,8 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local TAG = "BigfootTarget"
-local RANGE = 400
+local DAMAGE_RANGE = 400
+local FOCUS_RANGE = 20
 local watches: { [Instance]: RBXScriptConnection } = {}
 
 local function points(value: number): string
@@ -34,7 +35,7 @@ local function pop(head: BasePart, side: number): TextLabel
 	board.Size = UDim2.fromOffset(160, 65)
 	board.StudsOffsetWorldSpace = Vector3.new(0, 1, 0)
 	board.SizeOffset = Vector2.new(side * 0.33, 0)
-	board.MaxDistance = RANGE
+	board.MaxDistance = DAMAGE_RANGE
 	board.LightInfluence = 0
 	board.Parent = head
 
@@ -111,25 +112,33 @@ local function lookingAt(): Humanoid?
 		return nil
 	end
 	params.FilterDescendantsInstances = { character, camera }
-	local hit = workspace:Raycast(camera.CFrame.Position, camera.CFrame.LookVector * RANGE, params)
+	local hit = workspace:Raycast(camera.CFrame.Position, camera.CFrame.LookVector * FOCUS_RANGE, params)
 	local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
 	local target = model and model:FindFirstChildOfClass("Humanoid")
-	return if target and target:HasTag(TAG) then target else nil
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local targetRoot = model and model:FindFirstChild("HumanoidRootPart")
+	if not target or not target:HasTag(TAG) or target.Health <= 0 then
+		return nil
+	end
+	if not root or not root:IsA("BasePart") or not targetRoot or not targetRoot:IsA("BasePart") then
+		return nil
+	end
+	return if (root.Position - targetRoot.Position).Magnitude <= FOCUS_RANGE then target else nil
 end
 
 local function focusBar()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "BigfootFocus"
 	gui.ResetOnSpawn = false
+	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local group = Instance.new("CanvasGroup")
+	local group = Instance.new("Frame")
 	group.Name = "Health"
 	group.BackgroundTransparency = 1
 	group.Size = UDim2.fromOffset(164, 58)
 	group.AnchorPoint = Vector2.new(0, 0.5)
 	group.Position = UDim2.new(0, 20, 0.5, 0)
-	group.GroupTransparency = 1
 	group.Parent = gui
 
 	local title = label(group, 19)
@@ -155,30 +164,14 @@ local function focusBar()
 	count.Position = UDim2.fromOffset(4, 34)
 	count.Size = UDim2.new(1, -8, 0, 20)
 
-	local elapsed = 0
-	local visible = false
-	RunService:BindToRenderStep("BigfootFocus", Enum.RenderPriority.Last.Value, function(dt)
-		elapsed += dt
-		if elapsed < 0.05 then
-			return
-		end
-		elapsed = 0
+	RunService:BindToRenderStep("BigfootFocus", Enum.RenderPriority.Last.Value, function()
 		local target = lookingAt()
 		if target then
 			local hp, maxHp = target.Health, target.MaxHealth
 			count.Text = `{points(hp)} / {points(maxHp)} HP`
 			fill.Size = UDim2.fromScale(math.clamp(hp / math.max(maxHp, 1), 0, 1), 1)
 		end
-		if visible ~= (target ~= nil) then
-			visible = target ~= nil
-			TweenService
-				:Create(
-					group,
-					TweenInfo.new(0.13),
-					{ GroupTransparency = if visible then 0 else 1 }
-				)
-				:Play()
-		end
+		gui.Enabled = target ~= nil
 	end)
 end
 
