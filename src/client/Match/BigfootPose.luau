@@ -57,7 +57,7 @@ local function write(
 	local space = rig.bind[name].Rotation
 	local change = space:Inverse() * (CFrame.new(offset) * rotation) * space
 	local base = bone.Transform
-	rig.restore[bone] = base
+	rig.restore[bone] = rig.restore[bone] or base
 	bone.Transform = base:Lerp(if additive then change * base else change, weight)
 end
 
@@ -289,6 +289,19 @@ function Pose.step(rig: Rig, character: Model, root: BasePart, walk: AnimationTr
 	elseif dash then
 		rig.heldPose = nil
 	end
+	-- Keep the standing silhouette underneath every overlay, even at zero speed.
+	if not character:GetAttribute("Crouching") then
+		for side, sign in SIDES do
+			write(
+				rig,
+				side .. "Shoulder",
+				CFrame.Angles(0, 0, r(sign * 4)),
+				V(sign * 0.15, 0, 0),
+				1,
+				true
+			)
+		end
+	end
 	if working then
 		local weight = if dash
 			then smooth(dash / 0.12) * (1 - smooth(
@@ -300,19 +313,6 @@ function Pose.step(rig: Rig, character: Model, root: BasePart, walk: AnimationTr
 		body(rig, 1 - smooth((now - rig.recovery) / 0.27), -Vector3.zAxis, nil, rig.heldPose)
 	elseif rig.run > 0.01 then
 		body(rig, rig.run, if speed > 1 then velocity.Unit else -Vector3.zAxis, nil, nil)
-	elseif walk and not character:GetAttribute("Crouching") and speed > 0.1 then
-		local weight = smooth(speed / 4)
-		for side, sign in SIDES do
-			-- A small clavicle spread and upper-arm abduction preserve the walk clip.
-			write(
-				rig,
-				side .. "Shoulder",
-				CFrame.Angles(0, 0, r(sign * 4)),
-				V(sign * 0.15, 0, 0),
-				weight,
-				true
-			)
-		end
 	end
 end
 

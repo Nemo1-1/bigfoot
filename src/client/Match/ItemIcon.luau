@@ -2,8 +2,9 @@
 -- Show the broad side, even for thin keys or a rifle lying flat.
 return function(icon: ViewportFrame, item: Model?)
 	icon.Visible = false
+	icon.CurrentCamera = nil
 	icon:ClearAllChildren()
-	if not item then
+	if not item or not item:FindFirstChildWhichIsA("BasePart", true) then
 		return
 	end
 	local model = item:Clone()

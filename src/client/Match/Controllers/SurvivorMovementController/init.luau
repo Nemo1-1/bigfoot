@@ -299,6 +299,17 @@ local function step(current: Rig, dt: number)
 	local humanoid = current.humanoid
 	local root = current.root
 	local state = humanoid:GetState()
+	-- SwimAnimator stops foreign tracks while it owns the body in Physics.
+	-- Restore the existing loops when control returns, including after a dive.
+	if state == Enum.HumanoidStateType.Physics or humanoid.Health <= 0 then
+		return
+	end
+	for _, name in LOCOMOTION do
+		local track = current.tracks[name]
+		if not track.IsPlaying then
+			track:Play(0.1, MIN_WEIGHT, 1)
+		end
+	end
 	local velocity = root.AssemblyLinearVelocity
 	local planar = flat(velocity)
 	local speed = planar.Magnitude

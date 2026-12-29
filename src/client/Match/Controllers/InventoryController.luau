@@ -210,14 +210,31 @@ function InventoryController.getSelected(): number
 end
 
 local function watchSlot(slot: Slot, folder: Instance)
+	-- A streamed model can arrive several frames before its geometry.
+	local queued = false
 	local function refresh()
+		queued = false
 		renderIcon(slot.icon, folder:FindFirstChildOfClass("Model"))
 		if slots[selected] == slot then
 			showName()
 		end
 	end
-	folder.ChildAdded:Connect(refresh)
-	folder.ChildRemoved:Connect(refresh)
+	local function changed(descendant: Instance)
+		if
+			not queued
+			and (
+				descendant:IsA("Model")
+				or descendant:IsA("BasePart")
+				or descendant:IsA("SurfaceAppearance")
+				or descendant:IsA("DataModelMesh")
+			)
+		then
+			queued = true
+			task.defer(refresh)
+		end
+	end
+	folder.DescendantAdded:Connect(changed)
+	folder.DescendantRemoving:Connect(changed)
 	refresh()
 end
 
