@@ -12,6 +12,7 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Pose = require(script.Parent.Parent.BigfootPose)
 
 local DIRT_IDS = { -- Dirt_step_05 / _06 / _08
 	"rbxassetid://83249973538428",
@@ -70,6 +71,7 @@ type Watched = {
 	byId: { [string]: string }, -- AnimationId -> animation name
 	feet: { [string]: Attachment },
 	lastPhase: { [AnimationTrack]: number },
+	pose: Pose.Rig,
 }
 
 local BigfootFootstepController = {}
@@ -107,15 +109,21 @@ end
 
 local function step(w: Watched, foot: string)
 	local attachment = w.feet[foot]
-	local bone = w.character:FindFirstChild(foot, true)
+	local bone = w.pose.bones[foot]
 	if bone and bone:IsA("Bone") then
 		attachment.WorldPosition = bone.TransformedWorldCFrame.Position
 	end
-	playLayer(attachment, DIRT_IDS[random:NextInteger(1, #DIRT_IDS)], DIRT_VOLUME, DIRT_PITCH)
+	local run = w.pose.run
+	playLayer(
+		attachment,
+		DIRT_IDS[random:NextInteger(1, #DIRT_IDS)],
+		DIRT_VOLUME * (1 + 0.3 * run),
+		DIRT_PITCH - 0.08 * run
+	)
 	if GRASSY[w.humanoid.FloorMaterial] then
 		playLayer(attachment, GRASS_ID, GRASS_VOLUME, GRASS_PITCH)
 	end
-	playLayer(attachment, THUMP_ID, THUMP_VOLUME, THUMP_PITCH)
+	playLayer(attachment, THUMP_ID, THUMP_VOLUME * (1 + 1.1 * run), THUMP_PITCH - 0.12 * run)
 end
 
 local function nameOf(w: Watched, track: AnimationTrack): string?
@@ -127,7 +135,7 @@ local function nameOf(w: Watched, track: AnimationTrack): string?
 	return if CONTACTS[track.Name] then track.Name else nil
 end
 
-local function update(w: Watched)
+local function update(w: Watched, dt: number)
 	local tracks = w.animator:GetPlayingAnimationTracks()
 	-- Walk tracks run in sync while blending, so take steps from the heaviest one only;
 	-- otherwise a diagonal walk would play every step twice.
@@ -141,6 +149,7 @@ local function update(w: Watched)
 			end
 		end
 	end
+	Pose.step(w.pose, w.character, w.root, leadWalk, dt)
 	local seen: { [AnimationTrack]: boolean } = {}
 	for _, track in tracks do
 		local name = nameOf(w, track)
@@ -153,7 +162,12 @@ local function update(w: Watched)
 			local audible = if WALKS[name :: string]
 				then walkWeight >= MIN_WALK_WEIGHT and track == leadWalk
 				else track.WeightCurrent >= 0.5
-			if last and audible then
+			if
+				last
+				and audible
+				and not w.root.Anchored
+				and w.humanoid.FloorMaterial ~= Enum.Material.Air
+			then
 				for _, contact in contacts do
 					if crossed(last, phase, contact.at) then
 						step(w, contact.foot)
@@ -190,6 +204,19 @@ local function watch(character: Model)
 		end
 	end
 	local feet: { [string]: Attachment } = {}
+	local impact = Instance.new("Attachment")
+	impact.Name = "Strike"
+	impact.Parent = root
+	for _, name in { "DashHitAt", "GrabHitAt" } do
+		character:GetAttributeChangedSignal(name):Connect(function()
+			local grabbing = name == "GrabHitAt"
+			impact.Position = if grabbing then Vector3.new(1.55, -4, -3) else Vector3.new(0, 0, -3)
+			playLayer(impact, THUMP_ID, 0.6, if grabbing then 0.68 else 0.86)
+			if grabbing then
+				playLayer(impact, DIRT_IDS[random:NextInteger(1, #DIRT_IDS)], 0.32, 0.66)
+			end
+		end)
+	end
 	for _, foot in { "LeftFoot", "RightFoot" } do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = foot .. "Step"
@@ -204,6 +231,7 @@ local function watch(character: Model)
 		byId = byId,
 		feet = feet,
 		lastPhase = {},
+		pose = Pose.new(root),
 	}
 	character.AncestryChanged:Connect(function(_, parent)
 		if not parent then
@@ -226,9 +254,16 @@ function BigfootFootstepController.start()
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)
 	end
-	RunService.Heartbeat:Connect(function()
+	RunService.PreAnimation:Connect(function()
 		for _, w in watched do
-			update(w)
+			Pose.reset(w.pose)
+		end
+	end)
+	RunService.PreSimulation:Connect(function(dt)
+		for _, w in watched do
+			if w.humanoid.Health > 0 then
+				update(w, dt)
+			end
 		end
 	end)
 end

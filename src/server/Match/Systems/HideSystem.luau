@@ -34,7 +34,11 @@ local lastAction: { [Player]: number } = {}
 
 local function aliveSurvivor(player: Player): (Model?, Humanoid?, BasePart?)
 	local character = player.Character
-	if not character or character:GetAttribute("Role") == "Bigfoot" then
+	if
+		not character
+		or character:GetAttribute("Role") == "Bigfoot"
+		or character:GetAttribute("Grabbed")
+	then
 		return nil, nil, nil
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")

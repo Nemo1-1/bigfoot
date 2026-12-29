@@ -109,6 +109,7 @@ function Repair.start()
 				and humanoid.Health > 0
 				and not player:GetAttribute("Escaped")
 				and not character:GetAttribute("Hidden")
+				and not character:GetAttribute("Grabbed")
 				and character:GetAttribute("Role") ~= "Bigfoot"
 				and item:IsDescendantOf(inventory)
 				and (root.Position - point.WorldPosition).Magnitude <= car:GetAttribute("Reach")

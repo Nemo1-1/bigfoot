@@ -164,6 +164,7 @@ local function watchCharacter(session: Session.Session, character: Model)
 		end
 	end
 	character:GetAttributeChangedSignal("Hidden"):Connect(update)
+	character:GetAttributeChangedSignal("Grabbed"):Connect(update)
 	character:GetAttributeChangedSignal("Role"):Connect(update)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid and humanoid:IsA("Humanoid") then

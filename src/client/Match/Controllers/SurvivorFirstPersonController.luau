@@ -76,11 +76,11 @@ end
 -- Head, hats and hair are hidden for you; everything else (body, arms, tools) stays visible.
 -- Hidden under a bed (HideSystem), the whole body is hidden so it does not block the view.
 local function applyBodyVisibility(character: Model)
-	local underBed = character:GetAttribute("Hidden") == true
+	local prone = character:GetAttribute("Hidden") or character:GetAttribute("Grabbed")
 	for _, descendant in character:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			local parent = descendant.Parent
-			local hidden = underBed
+			local hidden = prone
 				or descendant.Name == "Head"
 				or (parent ~= nil and parent:IsA("Accessory"))
 			descendant.LocalTransparencyModifier = if hidden then 1 else 0
@@ -157,7 +157,11 @@ local function update(dt: number)
 
 	-- The body faces where you look, except while an action moves it on its own (vault arc).
 	humanoid.AutoRotate = false
-	if not humanoid.PlatformStand and not player:GetAttribute("TruckSeat") then
+	if
+		not humanoid.PlatformStand
+		and not root.Anchored
+		and not player:GetAttribute("TruckSeat")
+	then
 		local _, bodyYaw = root.CFrame:ToOrientation()
 		local diff = (yaw - bodyYaw + math.pi) % (2 * math.pi) - math.pi
 		local newYaw = bodyYaw + diff * (1 - math.exp(-TURN_RATE * dt))
@@ -207,8 +211,8 @@ local function update(dt: number)
 	eyeY = approach(eyeY, targetY, HEIGHT_RATE, dt)
 	local look = CFrame.Angles(0, yaw, 0)
 	local forward = look.LookVector
-	-- Lying under a bed the eyes are at the head, not above the root.
-	local hidden = character:GetAttribute("Hidden") == true
+	-- With a horizontal body the eyes need to follow the head.
+	local hidden = character:GetAttribute("Hidden") or character:GetAttribute("Grabbed")
 	local eyeBase = if hidden then head.Position else root.Position
 	local position = Vector3.new(eyeBase.X, eyeY, eyeBase.Z)
 		+ forward * (if hidden then 0 else EYE_FORWARD)

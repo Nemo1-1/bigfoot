@@ -8,6 +8,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -97,6 +98,35 @@ function BigfootCharacterSystem.init()
 end
 
 function BigfootCharacterSystem.start()
+	-- The item exhibition can be a long way from the pad. B reaches the same
+	-- test spot without moving the map spawn or saving any role preference.
+	if RunService:IsStudio() and workspace:GetAttribute("ItemPlaytest") == true then
+		local test = Instance.new("RemoteEvent")
+		test.Name = "TestBigfoot"
+		test.OnServerEvent:Connect(function(player)
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local pad = CollectionService:GetTagged(PAD_TAG)[1]
+			if
+				not character
+				or character:GetAttribute(ROLE_ATTRIBUTE) == "Bigfoot"
+				or character:GetAttribute("Grabbed")
+				or character:GetAttribute("Hidden")
+				or player:GetAttribute("InCutscene")
+				or player:GetAttribute("TruckSeat")
+				or not humanoid
+				or humanoid.Health <= 0
+				or not pad
+				or not pad:IsA("BasePart")
+				or workspace:GetAttribute("ItemPlaytest") ~= true
+			then
+				return
+			end
+			character:PivotTo(CFrame.new(pad.Position + Vector3.yAxis * 4))
+			BigfootCharacterSystem.makeBigfoot(player)
+		end)
+		test.Parent = ReplicatedStorage:WaitForChild("Remotes")
+	end
 	local function onPlayer(player: Player)
 		if not table.find(Config.Test.BIGFOOT_USER_IDS, player.UserId) then
 			return

@@ -16,6 +16,7 @@ local function canUse(player: Player, base: BasePart, position: Vector3, reach: 
 	end
 	return human.Health > 0
 		and not char:GetAttribute("Hidden")
+		and not char:GetAttribute("Grabbed")
 		and char:GetAttribute("Role") ~= "Bigfoot"
 		and not player:GetAttribute("Escaped")
 		and Targets.inside(base, root.Position)
@@ -118,6 +119,7 @@ function Station.start()
 				or not human
 				or human.Health <= 0
 				or char:GetAttribute("Hidden")
+				or char:GetAttribute("Grabbed")
 				or char:GetAttribute("Role") == "Bigfoot"
 				or player:GetAttribute("Escaped")
 				or player:GetAttribute("TruckSeat")

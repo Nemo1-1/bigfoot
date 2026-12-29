@@ -95,6 +95,7 @@ local function depart(template)
 				and hum.Health > 0
 				and Rules.onDeck(root.Position)
 				and not ch:GetAttribute("Hidden")
+				and not ch:GetAttribute("Grabbed")
 				and ch:GetAttribute("Role") ~= "Bigfoot"
 				and not p:GetAttribute("Escaped")
 				and not p:GetAttribute("TruckSeat")

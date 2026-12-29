@@ -64,6 +64,7 @@ local function survivor(): Model?
 		or humanoid.Health <= 0
 		or character:GetAttribute("Role") == "Bigfoot"
 		or character:GetAttribute("Hidden")
+		or character:GetAttribute("Grabbed")
 		or player:GetAttribute("TruckSeat")
 		or player:GetAttribute("Escaped")
 		or player:GetAttribute("InCutscene")

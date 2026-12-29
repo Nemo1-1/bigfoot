@@ -54,6 +54,7 @@ function Session.actor(player: Player): (Model?, Humanoid?, BasePart?, BasePart?
 		or not character.Parent
 		or character:GetAttribute("Role") == "Bigfoot"
 		or character:GetAttribute("Hidden")
+		or character:GetAttribute("Grabbed")
 		or player:GetAttribute("TruckSeat")
 		or player:GetAttribute("Escaped")
 	then

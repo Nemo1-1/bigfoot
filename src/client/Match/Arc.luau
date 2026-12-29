@@ -1,6 +1,7 @@
 --!strict
 -- Reveal each half of a circular stroke with a rotating gradient.
-return function(screen: Instance, radius: number, sweep: number)
+return function(screen: Instance, radius: number, sweep: number, thickness: number?)
+	local width = thickness or 3
 	local rise = if sweep == 180
 		then radius + 4
 		else math.round(-radius * math.cos(math.rad(sweep)))
@@ -17,13 +18,13 @@ return function(screen: Instance, radius: number, sweep: number)
 		circle.Name = "Fill"
 		circle.AnchorPoint = Vector2.new(0.5, 0.5)
 		circle.Position = UDim2.new(if left then 1 else 0, 0, 0, rise)
-		circle.Size = UDim2.fromOffset(2 * radius - 3, 2 * radius - 3)
+		circle.Size = UDim2.fromOffset(2 * radius - width, 2 * radius - width)
 		circle.BackgroundTransparency = 1
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0.5, 0)
 		corner.Parent = circle
 		local fill = Instance.new("UIStroke")
-		fill.Thickness = 3
+		fill.Thickness = width
 		fill.Transparency = 1
 		fill.Parent = circle
 		circle.Parent = clip

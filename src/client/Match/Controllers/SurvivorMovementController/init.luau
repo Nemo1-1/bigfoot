@@ -112,6 +112,9 @@ local function attribute(name: string, fallback: any): any
 end
 
 local function ready(action: string, cost: number): boolean
+	if attribute("Grabbed", false) then
+		return false
+	end
 	local readyAt = attribute(action .. "ReadyAt", 0)
 	return workspace:GetServerTimeNow() >= readyAt and attribute("Stamina", S.MAX_STAMINA) >= cost
 end
@@ -244,6 +247,10 @@ local function vault(): boolean
 	humanoid.PlatformStand = true
 	local connection: RBXScriptConnection
 	connection = RunService.PreSimulation:Connect(function()
+		if current.character:GetAttribute("Grabbed") then
+			connection:Disconnect()
+			return
+		end
 		local t = math.clamp((os.clock() - started) / probe.duration, 0, 1)
 		local e = t * t * (3 - 2 * t)
 		-- Quadratic arc: start -> over the top -> landing.
@@ -549,10 +556,10 @@ local function bindInput()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.ContextActionPriority.High.Value, Enum.PlayerActions.CharacterJump)
-	ContextActionService:SetTitle("SurvivorRun", "Бег")
-	ContextActionService:SetTitle("SurvivorCrouch", "Присед")
-	ContextActionService:SetTitle("SurvivorDash", "Рывок")
-	ContextActionService:SetTitle("SurvivorDive", "Нырок")
+	ContextActionService:SetTitle("SurvivorRun", "Run")
+	ContextActionService:SetTitle("SurvivorCrouch", "Crouch")
+	ContextActionService:SetTitle("SurvivorDash", "Dash")
+	ContextActionService:SetTitle("SurvivorDive", "Dive")
 end
 
 -- Setup ---------------------------------------------------------------------------------------
@@ -575,6 +582,12 @@ local function cleanup()
 	local current = rig
 	if not current then
 		return
+	end
+	-- Release shared keys and touch buttons on the pad swap to Bigfoot.
+	for _, action in
+		{ "SurvivorRun", "SurvivorCrouch", "SurvivorDash", "SurvivorDive", "SurvivorVault" }
+	do
+		ContextActionService:UnbindAction(action)
 	end
 	for _, connection in current.connections do
 		connection:Disconnect()
@@ -600,7 +613,7 @@ local function setup(character: Model)
 		return
 	end
 	local animator = humanoid:WaitForChild("Animator", 10)
-	if not animator or not animator:IsA("Animator") then
+	if not animator or not animator:IsA("Animator") or player.Character ~= character then
 		return
 	end
 	-- This controller replaces the default Animate script.
@@ -635,6 +648,9 @@ local function setup(character: Model)
 	tracks.Idle:AdjustWeight(1, 0)
 
 	local torso = character:WaitForChild("Torso", 5)
+	if player.Character ~= character or humanoid.Health <= 0 then
+		return
+	end
 	local rootJoint = root:FindFirstChild("RootJoint")
 	local neck = torso and torso:FindFirstChild("Neck")
 	local attachment = Instance.new("Attachment")
@@ -681,6 +697,7 @@ local function setup(character: Model)
 		connections = {},
 	}
 	rig = current
+	bindInput()
 
 	table.insert(
 		current.connections,
@@ -771,7 +788,6 @@ function SurvivorMovementController.start()
 		end)
 	end
 	hud = Reticle.new(player:WaitForChild("PlayerGui"))
-	bindInput()
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(setup, character)
 	end)

@@ -15,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Movement = require(ReplicatedStorage.Shared.BigfootMovementConfig)
+local Pose = require(script.Parent.Parent.BigfootPose)
 
 local LOCOMOTION = {
 	Forward = "Bigfoot_WalkForward",
@@ -141,7 +143,8 @@ local function blendSet(
 	target: { [string]: number },
 	move: number,
 	speed: number,
-	dt: number
+	dt: number,
+	running: boolean
 )
 	local nativeSum, weightSum = 0, 0
 	for name, track in set.loco do
@@ -155,6 +158,11 @@ local function blendSet(
 	-- One playback speed for every walk track keeps their step phases in sync.
 	local nativeSpeed = if weightSum > 1e-3 then nativeSum / weightSum else set.native.Forward
 	local playback = math.clamp(speed / nativeSpeed, 0.25, 2.5)
+	if running then
+		-- Preserve the contact clock for sounds and the procedural pose on every client.
+		local strideSpeed = speed * set.loco.Forward.Length / Pose.STRIDE
+		playback += (strideSpeed - playback) * smoothstep((speed - 9) / 6)
+	end
 	for _, track in set.loco do
 		track:AdjustSpeed(playback)
 	end
@@ -167,6 +175,8 @@ local function step(rig: Rig, dt: number)
 	local moveInput = humanoid.MoveDirection
 	local moving = moveInput.Magnitude > 0.1
 	local crouching = isCrouching(rig)
+	local busy = rig.character:GetAttribute("Dashing") or rig.character:GetAttribute("Grabbing")
+	local running = not busy and not crouching and rig.character:GetAttribute("Sprinting") == true
 	-- Free look (set by BigfootCameraController while Alt is held): the body keeps its yaw,
 	-- so the camera can orbit around Bigfoot and watch it walk from any side.
 	local freeLook = Players.LocalPlayer:GetAttribute(FREE_LOOK_ATTRIBUTE) == true
@@ -184,12 +194,14 @@ local function step(rig: Rig, dt: number)
 
 	-- Body yaw -----------------------------------------------------------------------------
 	local turn = rig.turn
-	if turn and (moving or freeLook or crouching) then
+	if turn and (moving or freeLook or crouching or busy) then
 		turn.track:Stop(0.2)
 		rig.turn = nil
 		turn = nil
 	end
-	if turn then
+	if busy then
+		rig.bodyYaw = yawOf(rig.root.CFrame.LookVector)
+	elseif turn then
 		turn.t = if turn.track.IsPlaying then turn.track.TimePosition else turn.t + dt
 		local done = not turn.track.IsPlaying or turn.t >= TURN_TIME
 		local progress = if done then 1 else smoothstep(turn.t / TURN_TIME)
@@ -236,20 +248,25 @@ local function step(rig: Rig, dt: number)
 			+ Config.Bigfoot.SIDE_SPEED_MULT * s2
 		) / total
 		else 1
-	local baseSpeed = if crouching then Config.Bigfoot.CROUCH_SPEED else Config.Bigfoot.WALK_SPEED
+	local baseSpeed = if crouching
+		then Config.Bigfoot.CROUCH_SPEED
+		elseif running then Movement.RUN_SPEED
+		else Config.Bigfoot.WALK_SPEED
 	-- The camera flash slows him down (BigfootStatusSystem).
 	local slowUntil = rig.character:GetAttribute("SlowUntil")
 	if typeof(slowUntil) == "number" and workspace:GetServerTimeNow() < slowUntil then
 		mult *= rig.character:GetAttribute("SlowFactor") :: number
 	end
-	humanoid.WalkSpeed = approach(humanoid.WalkSpeed, baseSpeed * mult, SPEED_RATE, dt)
+	humanoid.WalkSpeed = if busy
+		then 0
+		else approach(humanoid.WalkSpeed, baseSpeed * mult, SPEED_RATE, dt)
 
 	-- Weights and playback speed -----------------------------------------------------------
 	local moveTarget = math.clamp(speed / (MOVE_FULL_FRACTION * baseSpeed), 0, 1)
 	rig.move = approach(rig.move, moveTarget, BLEND_RATE, dt)
 	rig.crouchBlend = approach(rig.crouchBlend, if crouching then 1 else 0, CROUCH_BLEND_RATE, dt)
-	blendSet(rig.stand, 1 - rig.crouchBlend, target, rig.move, speed, dt)
-	blendSet(rig.crouch, rig.crouchBlend, target, rig.move, speed, dt)
+	blendSet(rig.stand, 1 - rig.crouchBlend, target, rig.move, speed, dt, running)
+	blendSet(rig.crouch, rig.crouchBlend, target, rig.move, speed, dt, false)
 end
 
 local function setup(character: Model)
@@ -357,7 +374,7 @@ function BigfootMotionController.start()
 				Enum.KeyCode.C,
 				Enum.KeyCode.ButtonB
 			)
-			ContextActionService:SetTitle(CROUCH_ACTION, "Присед")
+			ContextActionService:SetTitle(CROUCH_ACTION, "Crouch")
 		end
 	end)
 	player.CharacterRemoving:Connect(function()
@@ -379,7 +396,7 @@ function BigfootMotionController.start()
 					Enum.KeyCode.C,
 					Enum.KeyCode.ButtonB
 				)
-				ContextActionService:SetTitle(CROUCH_ACTION, "Присед")
+				ContextActionService:SetTitle(CROUCH_ACTION, "Crouch")
 			end
 		end)
 	end

@@ -92,7 +92,7 @@ local ACTIONS: { [string]: { cost: number, cooldown: number } } = {
 
 local function tryAction(state: State, action: string): boolean
 	local rule = ACTIONS[action]
-	if not rule or state.humanoid.Health <= 0 then
+	if not rule or state.humanoid.Health <= 0 or state.character:GetAttribute("Grabbed") then
 		return false
 	end
 	if now() < (state.readyAt[action] or 0) or state.stamina < rule.cost then

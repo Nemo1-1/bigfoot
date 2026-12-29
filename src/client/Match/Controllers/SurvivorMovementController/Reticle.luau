@@ -16,9 +16,16 @@ export type Hud = {
 	set: (self: Hud, fraction: number, exhausted: boolean) -> (),
 }
 
-function Reticle.new(parent: Instance): Hud
+type Style = {
+	name: string,
+	light: Color3,
+	low: Color3,
+	arc: (Instance, number, number) -> (number, Color3, number) -> (),
+}
+
+function Reticle.new(parent: Instance, style: Style?): Hud
 	local screen = Instance.new("ScreenGui")
-	screen.Name = "SurvivorReticle"
+	screen.Name = if style then style.name else "SurvivorReticle"
 	screen.ResetOnSpawn = false
 	screen.ScreenInsets = Enum.ScreenInsets.None
 	screen.Enabled = false
@@ -37,7 +44,9 @@ function Reticle.new(parent: Instance): Hud
 	outline.Parent = dot
 	dot.Parent = screen
 
-	local drawArc = arc(screen, RADIUS, HALF_SWEEP)
+	local drawArc = (if style then style.arc else arc)(screen, RADIUS, HALF_SWEEP)
+	local light = if style then style.light else LIGHT
+	local low = if style then style.low else LOW
 	local level = Instance.new("NumberValue")
 	level.Name = "StaminaFraction"
 	level.Parent = screen
@@ -48,7 +57,7 @@ function Reticle.new(parent: Instance): Hud
 	local target = 1
 	local function draw(value: number)
 		local warning = if exhausted then 1 else math.clamp((0.3 - value) / 0.1, 0, 1)
-		local color = LIGHT:Lerp(LOW, warning)
+		local color = light:Lerp(low, warning)
 		drawArc(value, color, opacity.Value)
 	end
 	level.Changed:Connect(draw)
