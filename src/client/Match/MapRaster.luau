@@ -142,7 +142,8 @@ local function renderer(parent)
 		local n = level.width
 		local unit = pixels / n
 		local edge = math.round(side * unit)
-		local ox, oy = math.round(x0 * unit), math.round(y0 * unit)
+		-- Quantize relative to the patch, keeping its inner grid stationary as it pans.
+		local ox, oy = x0, y0
 		local reset = previous ~= level or length ~= pixels or originX ~= x0 or originY ~= y0
 		if reset then
 			for _, row in rows do
@@ -159,8 +160,8 @@ local function renderer(parent)
 			end
 			local first = math.max(level.first[y], x0)
 			local last = math.min(level.last[y], x0 + side - 1)
-			local top = math.round(y * unit) - oy
-			local bottom = math.round((y + 1) * unit) - oy
+			local top = math.round((y - oy) * unit)
+			local bottom = math.round((y + 1 - oy) * unit)
 			if first > last or bottom == top then
 				continue
 			end
@@ -174,8 +175,8 @@ local function renderer(parent)
 					continue
 				end
 				if color > 0 then
-					local left = math.round(start * unit) - ox
-					local right = math.round(x * unit) - ox
+					local left = math.round((start - ox) * unit)
+					local right = math.round((x - ox) * unit)
 					if right > left then
 						used += 1
 						span(
@@ -237,7 +238,11 @@ local function new(size, zoom, pivot, full)
 			drawFull(level, pixels, 0, 0, level.width)
 			return
 		end
-		local pixels = math.round(width * zoom)
+		-- Align recentering to 32-texel blocks with a whole pixel footprint.
+		-- This keeps the field of view stable across monitors and avoids a
+		-- sampling phase change every time the player crosses a patch edge.
+		local block = 32
+		local pixels = size * math.round(width * zoom * block / size) / block
 		local unit = pixels / size
 		local edge = math.round(patchSize * unit)
 		local half = patchSize / 2
@@ -247,7 +252,7 @@ local function new(size, zoom, pivot, full)
 			or math.abs(x - x0 - half) > half - margin
 			or math.abs(y - y0 - half) > half - margin
 		then
-			x0, y0 = math.round(x) - half, math.round(y) - half
+			x0, y0 = math.round(x / block) * block - half, math.round(y / block) * block - half
 			refresh = true
 		end
 		if refresh then
@@ -255,8 +260,8 @@ local function new(size, zoom, pivot, full)
 			drawPatch(levels[1], pixels, x0, y0, patchSize)
 		end
 		patch.Position = UDim2.fromScale(
-			0.5 + (math.round(x0 * unit) + edge / 2 - x * unit) / width,
-			0.5 + (math.round(y0 * unit) + edge / 2 - y * unit) / width
+			0.5 + ((x0 + half) * unit - math.round(x * unit)) / width,
+			0.5 + ((y0 + half) * unit - math.round(y * unit)) / width
 		)
 	end
 	return update, draw

@@ -16,6 +16,138 @@ local startDummy = require(script.Parent.Parent.SurvivorDummy)
 local GrabSystem = {}
 local remote: RemoteEvent
 local attempts: { [Player]: number } = {}
+type Contest = { attacker: Model, victim: Model, score: number, last: { [Player]: number } }
+local contests: { [Player]: Contest } = {}
+
+local function press(player: Player)
+	local state = contests[player]
+	local now = workspace:GetServerTimeNow()
+	if
+		not state
+		or state.score >= Grab.ESCAPE
+		or now - (state.last[player] or 0) < Grab.PRESS_INTERVAL
+	then
+		return
+	end
+	local change = if player.Character == state.victim
+		then 1
+		elseif player.Character == state.attacker then -1
+		else 0
+	if change == 0 then
+		return
+	end
+	state.last[player] = now
+	state.score = math.clamp(state.score + change, 0, Grab.ESCAPE)
+	state.victim:SetAttribute("EscapeScore", state.score)
+	state.attacker:SetAttribute("EscapeScore", state.score)
+end
+
+-- Only the torso follows the hand. Temporarily free the four R6 limbs at
+-- their anatomical pivots. The same joints drive the practice dummy.
+local function loosen(model: Model, root: BasePart): (() -> (), () -> ())
+	local swing: { () -> () } = {}
+	local torso = model:FindFirstChild("Torso")
+	local restore: { () -> () } = {}
+	if torso and torso:IsA("BasePart") then
+		for _, name in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+			local limb = model:FindFirstChild(name)
+			if not limb or not limb:IsA("BasePart") then
+				continue
+			end
+			local motor = torso:FindFirstChild(
+				name:sub(1, -5) .. (if name:find("Arm") then " Shoulder" else " Hip")
+			)
+			local joint = if motor and motor:IsA("Motor6D")
+				then motor
+				else limb:FindFirstChildOfClass("WeldConstraint")
+			if not joint or not joint.Enabled then
+				continue
+			end
+			local original = root.CFrame:ToObjectSpace(limb.CFrame)
+			-- Simulate rotation separately. A free networked limb lags behind
+			-- the animated torso during the slam, stretching the shoulder.
+			local body = Instance.new("Part")
+			body.Name = "Swing"
+			body.Size = limb.Size
+			body.CFrame = limb.CFrame
+			body.Transparency = 1
+			body.CanTouch, body.CanQuery = false, false
+			body.Parent = model
+			local arm = name:find("Arm") ~= nil
+			local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+			a.Position = Vector3.new(
+				(if name:find("Left") then -1 else 1) * (if arm then 1.46 else 0.5),
+				if arm then 0.76 else -1,
+				0
+			)
+			b.Position = Vector3.new(0, if arm then 0.76 else 1, 0)
+			a.CFrame *= CFrame.Angles(0, 0, -math.pi / 2)
+			b.CFrame *= CFrame.Angles(0, 0, -math.pi / 2)
+			a.Parent, b.Parent = torso, body
+			local socket = Instance.new("BallSocketConstraint")
+			socket.Attachment0, socket.Attachment1 = a, b
+			socket.LimitsEnabled = true
+			socket.UpperAngle = if arm then 115 else 72
+			socket.TwistLimitsEnabled = true
+			socket.TwistLowerAngle, socket.TwistUpperAngle = -42, 42
+			socket.MaxFrictionTorque = 0.65
+			local collide = limb.CanCollide
+			limb.CanCollide = false
+			for _, other in { torso, root } do
+				local ignore = Instance.new("NoCollisionConstraint")
+				ignore.Part0, ignore.Part1 = body, other
+				ignore.Parent = socket
+			end
+			socket.Parent = torso
+			body:SetNetworkOwner(nil)
+			local pivot = Instance.new("Weld")
+			pivot.Name = "GripPivot"
+			pivot.Part0, pivot.Part1 = torso, limb
+			pivot.C0, pivot.C1 = CFrame.new(a.Position), CFrame.new(b.Position)
+			joint.Enabled = false
+			pivot.Parent = torso
+			local follow = RunService.PostSimulation:Connect(function()
+				if torso.Parent and body.Parent and pivot.Parent then
+					pivot.C0 = CFrame.new(a.Position)
+						* torso.CFrame:ToObjectSpace(body.CFrame).Rotation
+				end
+			end)
+			table.insert(swing, function()
+				if limb.Parent and socket.Parent then
+					-- The torso is kinematic. Transfer its downswing to the free
+					-- limbs just before contact, then let the sockets and floor react.
+					local side = if name:find("Left") then -1 else 1
+					local spin =
+						Vector3.new(if arm then 19 else 23, 0, side * (if arm then 9 else 3))
+					body:ApplyAngularImpulse(
+						root.CFrame:VectorToWorldSpace(spin) * body.AssemblyMass
+					)
+				end
+			end)
+			table.insert(restore, function()
+				follow:Disconnect()
+				socket:Destroy()
+				a:Destroy()
+				body:Destroy()
+				pivot:Destroy()
+				if limb.Parent and root.Parent and joint.Parent then
+					limb.CFrame = root.CFrame * original
+					limb.CanCollide = collide
+					joint.Enabled = true
+				end
+			end)
+		end
+	end
+	return function()
+		for _, reset in restore do
+			reset()
+		end
+	end, function()
+		for _, kick in swing do
+			kick()
+		end
+	end
+end
 local LAIR_FLOOR = Vector3.new(526, 37.76, -514)
 local FLAT = Vector3.new(1, 0, 1)
 
@@ -134,7 +266,11 @@ local function capture(target: Model, root: BasePart, humanoid: Humanoid, origin
 	end
 end
 
-local function request(player: Player)
+local function request(player: Player, command: unknown)
+	if command == "Struggle" then
+		press(player)
+		return
+	end
 	local now = workspace:GetServerTimeNow()
 	if now - (attempts[player] or 0) < 0.2 then
 		return
@@ -182,6 +318,13 @@ local function request(player: Player)
 		damage += math.max(0, last - hp)
 		last = hp
 	end)
+	local state: Contest = { attacker = beast, victim = target, score = Grab.INITIAL, last = {} }
+	contests[player] = state
+	if victim then
+		contests[victim] = state
+	end
+	beast:SetAttribute("EscapeScore", state.score)
+	target:SetAttribute("EscapeScore", state.score)
 	beast:SetAttribute("GrabStartedAt", now)
 	beast:SetAttribute("GrabReadyAt", now + Grab.COOLDOWN)
 	beast:SetAttribute("Grabbing", true)
@@ -193,6 +336,8 @@ local function request(player: Player)
 		part.Anchored = true
 	end
 	humanoid.PlatformStand = true
+	local tighten, swing = loosen(target, root)
+	local nextSwing = Grab.INTERVAL - 0.135
 	local remaining = humanoid.Health
 	local impacts = 0
 	while
@@ -202,12 +347,17 @@ local function request(player: Player)
 		and (not victim or victim.Character == target)
 		and health.Health > 0
 		and humanoid.Health > 0
+		and state.score < Grab.ESCAPE
 		and damage < Grab.BREAK_DAMAGE
 		and Status.canAct(beast)
 	do
 		local elapsed = workspace:GetServerTimeNow() - now
 		local frame = body.CFrame * Grab.victim(elapsed)
 		root.CFrame = if elapsed < 0.32 then original:Lerp(frame, elapsed / 0.32) else frame
+		if elapsed >= nextSwing then
+			swing()
+			nextSwing += Grab.INTERVAL
+		end
 		local due = math.floor(elapsed / Grab.INTERVAL)
 		if due > impacts then
 			-- Do not let the avatar's default health script add an extra slam.
@@ -222,6 +372,13 @@ local function request(player: Player)
 		RunService.Heartbeat:Wait()
 	end
 	connection:Disconnect()
+	tighten()
+	contests[player] = nil
+	if victim then
+		contests[victim] = nil
+	end
+	beast:SetAttribute("EscapeScore", nil)
+	target:SetAttribute("EscapeScore", nil)
 	beast:SetAttribute("Grabbing", false)
 	-- On a stun or trap BigfootStatusSystem takes over the anchor.
 	if body.Parent and (health.Health <= 0 or Status.canAct(beast)) then
@@ -231,6 +388,12 @@ local function request(player: Player)
 		capture(target, root, humanoid, original)
 	else
 		release(target, root, humanoid, original)
+		if state.score >= Grab.ESCAPE then
+			remote:FireClient(player, "Grip broken")
+			if victim then
+				remote:FireClient(victim, "You broke free")
+			end
+		end
 	end
 end
 

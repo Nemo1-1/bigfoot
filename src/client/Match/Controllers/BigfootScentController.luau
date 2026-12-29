@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Scent = require(ReplicatedStorage.Shared.BigfootScentConfig)
 
+local notice = require(script.Parent.BigfootGrabController).notice
 local BigfootScentController = {}
 local player = Players.LocalPlayer
 local remote: RemoteEvent?
@@ -95,6 +96,10 @@ local function reveal(character: Model, start: number, stamps: { Scent.Footprint
 	then
 		return
 	end
+	if #stamps == 0 then
+		notice("No fresh tracks in the last 10 seconds")
+		return
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "ScentTracks"
 	folder.Parent = workspace
@@ -157,8 +162,13 @@ function BigfootScentController.activate()
 		and character:GetAttribute("Role") == "Bigfoot"
 		and not UserInputService:GetFocusedTextBox()
 		and not GuiService.MenuIsOpen
-		and workspace:GetServerTimeNow() >= (character:GetAttribute("ScentCooldownUntil") or 0)
 	then
+		local left = (character:GetAttribute("ScentCooldownUntil") or 0)
+			- workspace:GetServerTimeNow()
+		if left > 0 then
+			notice("Scent ready in " .. math.ceil(left) .. "s")
+			return
+		end
 		remote:FireServer()
 	end
 end

@@ -8,7 +8,7 @@ local V = Vector3.new
 local r = math.rad
 local TAU = math.pi * 2
 local SIDES = { Right = 1, Left = -1 }
-local Pose = { STRIDE = 13 } -- studs travelled between successive right contacts
+local Pose = { STRIDE = 10.4 } -- studs travelled between successive right contacts
 
 export type Rig = {
 	bones: { [string]: Bone },
@@ -19,6 +19,7 @@ export type Rig = {
 	heldPose: number?,
 	recovery: number?,
 	previous: Vector3?,
+	direction: Vector3,
 }
 
 local function smooth(x: number): number
@@ -27,7 +28,8 @@ local function smooth(x: number): number
 end
 
 function Pose.new(root: BasePart): Rig
-	local rig: Rig = { bones = {}, bind = {}, restore = {}, run = 0, phase = 0 }
+	local rig: Rig =
+		{ bones = {}, bind = {}, restore = {}, direction = -Vector3.zAxis, run = 0, phase = 0 }
 	for _, bone in root:GetDescendants() do
 		if bone:IsA("Bone") then
 			rig.bones[bone.Name] = bone
@@ -114,15 +116,15 @@ local function runFoot(phase: number, sign: number, direction: Vector3): (Vector
 	if phase < stance then
 		local heel = 1 - smooth(phase / 0.07)
 		local toe = smooth((phase - 0.21) / (stance - 0.21))
-		travel = 1.93 - Pose.STRIDE * phase + 0.48 * toe
+		travel = 1.58 - Pose.STRIDE * phase + 0.32 * toe
 		height = 0.06 * heel + 0.48 * toe
 		pitch = 10 * heel - 42 * toe
 	else
 		local t = (phase - stance) / (1 - stance)
 		local fold = math.sin(math.pi * t ^ 0.78)
-		travel = -2.01 + 3.94 * smooth((t - 0.18) / 0.72) - 0.75 * math.sin(TAU * t)
-		height = 0.48 - 0.42 * smooth(t) + 1.56 * fold
-		pitch = -42 - 23 * fold + 52 * smooth((t - 0.32) / 0.62)
+		travel = -1.636 + 3.216 * smooth((t - 0.18) / 0.72) - 0.39 * math.sin(TAU * t)
+		height = 0.48 - 0.42 * smooth(t) + 0.65 * fold
+		pitch = -42 - 5 * fold + 52 * smooth((t - 0.32) / 0.62)
 	end
 	return V(sign * 0.95, -3.97 + height, 0) + direction * travel, pitch
 end
@@ -135,7 +137,7 @@ local function body(rig: Rig, weight: number, direction: Vector3, dash: number?,
 	local recoil = math.exp(-((contact - 0.24) / 0.17) ^ 2)
 	local swing = math.cos(cycle - 0.19)
 	local pelvis = CFrame.Angles(0, r(11 * swing), r(4 * math.sin(cycle)))
-	local offset = V(0.13 * math.sin(cycle + 0.5), -0.23 - 0.67 * compression, 0)
+	local offset = V(0.13 * math.sin(cycle + 0.5), -0.34 - 0.34 * compression, 0)
 	local lean = -21 - 5 * recoil
 	local twist = -15 * swing
 	local roll = -4 * math.sin(cycle)
@@ -157,7 +159,7 @@ local function body(rig: Rig, weight: number, direction: Vector3, dash: number?,
 		lift = Grab.lift(grab)
 		pelvis = CFrame.Angles(0, r(-6), 0)
 		offset = V(0.16, -1.52 + 1.24 * lift, -0.38 + 0.38 * lift)
-		lean, twist, roll = -64 + 54 * lift, 12 - 17 * lift, -10 + 6 * lift
+		lean, twist, roll = -66 + 71 * lift, 16 - 27 * lift, -10 + 19 * lift
 	end
 
 	write(rig, "Root", CFrame.identity, offset, weight)
@@ -213,7 +215,7 @@ local function body(rig: Rig, weight: number, direction: Vector3, dash: number?,
 			pitch = 0
 			hand = if sign == 1
 				then Grab.hand(grab)
-				else shoulder + V(-1.15, -1.84, 1.4 - 2.2 * lift)
+				else shoulder + V(-1.26, -1.25 - 0.7 * lift, 1.55 - 3.4 * lift)
 		else
 			foot, pitch = runFoot((phase + (if sign == 1 then 0 else 0.5)) % 1, sign, direction)
 			local arm = sign * math.cos(cycle - 0.35)
@@ -221,8 +223,8 @@ local function body(rig: Rig, weight: number, direction: Vector3, dash: number?,
 			hand = shoulder
 				+ V(
 					sign * (0.58 + 0.39 * arm),
-					-2.36 - 0.8 * lag + 0.87 * arm * arm,
-					2.12 * arm - 0.48
+					-2.1 - 0.28 * lag + 0.42 * arm * arm,
+					1.5 * arm - 0.32
 				)
 		end
 		limb(
@@ -272,6 +274,11 @@ function Pose.step(rig: Rig, character: Model, root: BasePart, walk: AnimationTr
 	rig.previous = root.Position
 	local velocity = root.CFrame:VectorToObjectSpace(world) * V(1, 0, 1)
 	local speed = velocity.Magnitude
+	-- Keep the previous foot path through a reversal, contracting through the
+	-- passing stance instead of flipping the leg to the opposite side.
+	if speed > 1 and not dash and not grab then
+		rig.direction = rig.direction:Lerp(velocity.Unit, 1 - math.exp(-18 * dt))
+	end
 	local working = dash ~= nil or grab ~= nil
 	local running = not working
 		and character:GetAttribute("Sprinting")
@@ -312,7 +319,7 @@ function Pose.step(rig: Rig, character: Model, root: BasePart, walk: AnimationTr
 	elseif rig.heldPose and rig.recovery and now - rig.recovery < 0.27 then
 		body(rig, 1 - smooth((now - rig.recovery) / 0.27), -Vector3.zAxis, nil, rig.heldPose)
 	elseif rig.run > 0.01 then
-		body(rig, rig.run, if speed > 1 then velocity.Unit else -Vector3.zAxis, nil, nil)
+		body(rig, rig.run, rig.direction, nil, nil)
 	end
 end
 

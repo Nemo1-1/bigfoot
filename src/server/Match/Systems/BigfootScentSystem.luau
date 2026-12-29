@@ -135,8 +135,10 @@ local function activate(player: Player)
 		return
 	end
 
-	character:SetAttribute("ScentUntil", now + Scent.DURATION)
-	character:SetAttribute("ScentCooldownUntil", now + Scent.COOLDOWN)
+	if now < (character:GetAttribute("ScentRetryAt") or 0) then
+		return
+	end
+	character:SetAttribute("ScentRetryAt", now + 0.75)
 	local snapshot: { Scent.Footprint } = {}
 	for _, target in Targets.list() do
 		local trail = trails[target]
@@ -150,6 +152,10 @@ local function activate(player: Player)
 				end
 			end
 		end
+	end
+	if #snapshot > 0 then
+		character:SetAttribute("ScentUntil", now + Scent.DURATION)
+		character:SetAttribute("ScentCooldownUntil", now + Scent.COOLDOWN)
 	end
 	remote:FireClient(player, character, now, snapshot)
 end

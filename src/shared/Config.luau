@@ -24,7 +24,7 @@ return table.freeze({
 		CROUCH_SPEED = 6,
 		RUN_SPEED = 18,
 		STAMINA_RUN_PER_SECOND = 12, -- spent while actually running
-		STAMINA_REGEN_PER_SECOND = 10,
+		STAMINA_REGEN_PER_SECOND = 12,
 		STAMINA_REGEN_DELAY = 1.5, -- seconds after the last spend before regen starts
 		STAMINA_EXHAUSTED_UNTIL = 30, -- at 0 stamina running is locked until it refills to this
 
@@ -102,8 +102,8 @@ return table.freeze({
 		-- To play as Bigfoot again, add your UserId, e.g. 8723460505 (Ne_MOoon).
 		BIGFOOT_USER_IDS = table.freeze({} :: { number }),
 		SHOW_HITBOXES = false, -- draw hitboxes as translucent boxes
-		-- Bigfoot camera starts in third person (V switches to first person, hold Alt to orbit).
-		BIGFOOT_THIRD_PERSON = true,
+		-- Bigfoot camera starts in first person (V switches to third person, hold Alt to orbit).
+		BIGFOOT_THIRD_PERSON = false,
 		-- Let players join the Match place directly (Team Test, direct links) without a
 		-- lobby admission ticket. MatchServer only admits lobby room members otherwise.
 		ALLOW_DIRECT_JOIN = true,

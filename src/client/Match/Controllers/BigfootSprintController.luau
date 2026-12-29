@@ -14,41 +14,13 @@ local BigfootSprintController = {}
 local AMBER = Color3.fromRGB(255, 174, 85)
 local CHARCOAL = Color3.fromRGB(33, 17, 12)
 
--- Use the survivor's sweep, with a dark channel, a thin glint on the inside
--- and two sets of three claw cuts. All layers fade with the original reticle.
+-- Solid amber fill over a dark channel.
 local function clawArc(screen: Instance, radius: number, sweep: number)
 	local channel = arc(screen, radius + 1, sweep, 7)
 	local fill = arc(screen, radius, sweep, 5)
-	local rim = arc(screen, radius - 2, sweep, 1)
-	local cuts: { Frame } = {}
-	for _, side in { -1, 1 } do
-		for i = -1, 1 do
-			local angle = side * (35 + 4 * i)
-			local cut = Instance.new("Frame")
-			cut.Name = "ClawCut"
-			cut.AnchorPoint = Vector2.new(0.5, 0.5)
-			cut.Position = UDim2.new(
-				0.5,
-				math.sin(math.rad(angle)) * (radius - 2),
-				0.5,
-				math.cos(math.rad(angle)) * (radius - 2)
-			)
-			cut.Size = UDim2.fromOffset(2, 8 - math.abs(i) * 2)
-			cut.Rotation = -angle + 24 * side
-			cut.BorderSizePixel = 0
-			cut.BackgroundColor3 = CHARCOAL
-			cut.BackgroundTransparency = 1
-			cut.Parent = screen
-			table.insert(cuts, cut)
-		end
-	end
 	return function(amount: number, color: Color3, opacity: number)
 		channel(1, CHARCOAL, opacity * 0.8)
 		fill(amount, color, opacity)
-		rim(amount, Color3.fromRGB(255, 242, 192), opacity * 0.55)
-		for _, cut in cuts do
-			cut.BackgroundTransparency = 1 - opacity * 0.85
-		end
 	end
 end
 

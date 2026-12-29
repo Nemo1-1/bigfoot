@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Grab = require(ReplicatedStorage.Shared.BigfootGrab)
 
 local RENDER_STEP_NAME = "BigfootCamera"
 local FREE_LOOK_ATTRIBUTE = "BigfootFreeLook" -- on LocalPlayer, read by BigfootMotionController
@@ -28,7 +29,7 @@ local GAMEPAD_SPEED = math.rad(220) -- rad/s at full stick
 local TOUCH_SENSITIVITY = 0.006
 
 -- First person
-local EYE_FORWARD = 1.27 -- studs ahead of the head bone: past the snout and brow ridge, so the face stays behind
+local EYE_FORWARD = 0.28 -- studs ahead of the head bone: past the snout and brow ridge, so the face stays behind
 local EYE_UP = 0.2 -- the eyes sit slightly above the head bone
 local POSITION_RATE = 18 -- 1/s, follow speed for the eye position (smooths bone jitter)
 local TURN_LEAN = 0.012 -- roll per rad/s of body turn speed
@@ -50,6 +51,7 @@ local DISTANCE_RATE = 12 -- 1/s, how fast the camera returns after a wall stops 
 local BigfootCameraController = {}
 
 local yaw, pitch, roll = 0, 0, 0
+local gripView, gripPitch = 0, 0
 local eyeLocal: Vector3? = nil -- eye position in HumanoidRootPart space (smoothed)
 local lastBodyYaw: number? = nil
 local gamepadLook = Vector2.zero
@@ -59,7 +61,7 @@ local thirdPerson = Config.Test.BIGFOOT_THIRD_PERSON
 local orbitDistance = ORBIT_DISTANCE
 local shownDistance = ORBIT_DISTANCE
 local pivotHeight = ORBIT_HEIGHT
-local eyes: BasePart? = nil
+local meshes: { [BasePart]: number } = {}
 
 local function approachFactor(rate: number, dt: number): number
 	return 1 - math.exp(-rate * dt)
@@ -78,10 +80,10 @@ local function setFreeLook(on: boolean)
 	Players.LocalPlayer:SetAttribute(FREE_LOOK_ATTRIBUTE, on)
 end
 
-local function applyEyes()
-	-- In first person the camera sits right in front of the eyeballs: hide just them.
-	if eyes then
-		eyes.LocalTransparencyModifier = if thirdPerson then 0 else 1
+local function visibility(first: boolean)
+	Players.LocalPlayer:SetAttribute("BeastFirstPerson", first)
+	for mesh, original in meshes do
+		mesh.LocalTransparencyModifier = if first then 1 else original
 	end
 end
 
@@ -96,8 +98,10 @@ local function stop()
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	setFreeLook(false)
 	eyeLocal = nil
+	gripView, gripPitch = 0, 0
 	lastBodyYaw = nil
-	eyes = nil
+	visibility(false)
+	table.clear(meshes)
 end
 
 local function firstPersonCFrame(root: BasePart, head: Bone, dt: number): CFrame
@@ -106,10 +110,30 @@ local function firstPersonCFrame(root: BasePart, head: Bone, dt: number): CFrame
 	local rootFrame = root.CFrame
 	local bodyFrame = rootFrame.Rotation
 	local headPos = head.TransformedWorldCFrame.Position
-	local target = rootFrame:PointToObjectSpace(headPos) + Vector3.new(0, EYE_UP, -EYE_FORWARD)
+	local localHead = rootFrame:PointToObjectSpace(headPos)
+	local target = Vector3.new(
+		localHead.X * 0.3,
+		localHead.Y + EYE_UP,
+		math.max(-1.55, localHead.Z - EYE_FORWARD)
+	)
+	local holding = root.Parent and root.Parent:GetAttribute("Grabbing")
+	gripView += ((if holding then 1 else 0) - gripView) * approachFactor(10, dt)
+	local started = holding and root.Parent and root.Parent:GetAttribute("GrabStartedAt")
+	local lift = if typeof(started) == "number"
+		then Grab.lift(workspace:GetServerTimeNow() - started)
+		else 0
+	gripPitch += (math.rad(30 * lift - 24) * gripView - gripPitch) * approachFactor(12, dt)
+	target = target:Lerp(Vector3.new(-0.35, 2.25 + localHead.Y * 0.13, 0.85), gripView)
 	local eye = eyeLocal
 	eyeLocal = if eye then eye:Lerp(target, approachFactor(POSITION_RATE, dt)) else target
 	local eyePosition = rootFrame * (eyeLocal :: Vector3)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { root.Parent :: Instance }
+	params.RespectCanCollide = true
+	local obstruction = workspace:Raycast(root.Position, eyePosition - root.Position, params)
+	if obstruction then
+		eyePosition = obstruction.Position + obstruction.Normal * 0.25
+	end
 
 	local _, bodyYaw = rootFrame:ToOrientation()
 	local turnSpeed = 0
@@ -126,8 +150,8 @@ local function firstPersonCFrame(root: BasePart, head: Bone, dt: number): CFrame
 	roll += (targetRoll - roll) * approachFactor(LEAN_RATE, dt)
 
 	return CFrame.new(eyePosition)
-		* CFrame.Angles(0, yaw, 0)
-		* CFrame.Angles(pitch, 0, 0)
+		* CFrame.Angles(0, yaw - math.rad(31) * gripView, 0)
+		* CFrame.Angles(math.clamp(pitch + gripPitch, -PITCH_LIMIT, PITCH_LIMIT), 0, 0)
 		* CFrame.Angles(0, 0, roll)
 end
 
@@ -166,9 +190,14 @@ local function setup(character: Model)
 		warn("[BigfootCamera] no Head bone")
 		return
 	end
-	local found = character:FindFirstChild("Bigfoot_Eyes")
-	eyes = if found and found:IsA("BasePart") then found else nil
-	applyEyes()
+	-- Body and face share a skinned mesh. Hide only the local skin.
+	thirdPerson = Config.Test.BIGFOOT_THIRD_PERSON
+	for _, part in character:GetChildren() do
+		if part:IsA("MeshPart") then
+			meshes[part] = part.LocalTransparencyModifier
+		end
+	end
+	visibility(not thirdPerson)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -209,9 +238,10 @@ function BigfootCameraController.start()
 		end
 		if input.KeyCode == TOGGLE_KEY then
 			thirdPerson = not thirdPerson
+			setFreeLook(false)
 			eyeLocal = nil
-			applyEyes()
-		elseif input.KeyCode == FREE_LOOK_KEY then
+			visibility(not thirdPerson)
+		elseif input.KeyCode == FREE_LOOK_KEY and thirdPerson then
 			setFreeLook(true)
 		end
 	end)

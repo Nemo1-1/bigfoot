@@ -39,9 +39,9 @@ local TURN_TRIGGER_DEG = 65 -- standing still: start a turn once the camera is t
 local TURN_DEG = 90 -- one turn animation rotates the body this much
 local TURN_TIME = 1.0 -- must match the turn animations' length
 local BODY_FOLLOW_RATE = 8 -- 1/s, how fast the body faces the camera while walking
-local BLEND_RATE = 9 -- 1/s, smoothing for animation weights
+local BLEND_RATE = 14 -- 1/s, smoothing for animation weights
 local CROUCH_BLEND_RATE = 6 -- 1/s, going down and getting up
-local SPEED_RATE = 6 -- 1/s, smoothing for WalkSpeed changes by direction
+local SPEED_RATE = 10 -- 1/s, smoothing for WalkSpeed changes by direction
 local MOVE_FULL_FRACTION = 0.3 -- at this share of the speed the walk fully replaces idle
 local MIN_WEIGHT = 0.001
 local FREE_LOOK_ATTRIBUTE = "BigfootFreeLook" -- on LocalPlayer, set by BigfootCameraController
@@ -157,7 +157,7 @@ local function blendSet(
 	set.idle:AdjustWeight(math.max((1 - move) * share, MIN_WEIGHT), 0)
 	-- One playback speed for every walk track keeps their step phases in sync.
 	local nativeSpeed = if weightSum > 1e-3 then nativeSum / weightSum else set.native.Forward
-	local playback = math.clamp(speed / nativeSpeed, 0.25, 2.5)
+	local playback = math.clamp(speed / nativeSpeed, 0.45, 2.35)
 	if running then
 		-- Preserve the contact clock for sounds and the procedural pose on every client.
 		local strideSpeed = speed * set.loco.Forward.Length / Pose.STRIDE
@@ -209,7 +209,10 @@ local function step(rig: Rig, dt: number)
 		if done then
 			rig.turn = nil
 		end
-	elseif (moving or crouching) and not freeLook then
+	elseif
+		(moving or crouching or Players.LocalPlayer:GetAttribute("BeastFirstPerson"))
+		and not freeLook
+	then
 		-- Crouched there is no stepping turn: the body just follows the camera.
 		rig.bodyYaw += angleDiff(cameraYaw, rig.bodyYaw) * (1 - math.exp(-BODY_FOLLOW_RATE * dt))
 	elseif not freeLook then
@@ -227,7 +230,10 @@ local function step(rig: Rig, dt: number)
 	local bodyFrame = CFrame.Angles(0, rig.bodyYaw, 0)
 	local velocity = rig.root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 	local speed = velocity.Magnitude
-	local dir = if speed > 0.5 then velocity / speed else moveInput
+	local dir = if moving
+		then moveInput.Unit
+		elseif speed > 0.5 then velocity / speed
+		else Vector3.zero
 	local localDir = bodyFrame:VectorToObjectSpace(dir)
 	local forward, side = -localDir.Z, localDir.X
 	-- Squared components sum to 1, so they work as blend weights directly.

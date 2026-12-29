@@ -243,7 +243,7 @@ local function start()
 	})
 	local mini = panel(gui, "Compass", 1)
 	mini.AnchorPoint = Vector2.new(1, 0)
-	mini.Position = UDim2.new(1, -18, 0, 37)
+	mini.Position = UDim2.new(1, -18, 0, 17)
 	mini.Size = UDim2.fromOffset(180, 180)
 	local uiScale = make("UIScale", mini, { Scale = 1 })
 	ring(mini, Color3.fromRGB(47, 34, 28), 3)
@@ -261,12 +261,26 @@ local function start()
 		t.Size = UDim2.fromOffset(15, 15)
 		letters[i] = t
 	end
-	local badge = panel(mini, "Direction", 1)
-	badge.Size = UDim2.fromOffset(58, 21)
-	badge.Position = UDim2.new(0.5, 0, 0, -16)
-	make("UICorner", badge, { CornerRadius = UDim.new(0, 6) })
-	make("UIStroke", badge, { Color = brass, Thickness = 1 })
-	local heading = label(badge, "Bearing", "N", Color3.fromRGB(231, 212, 184), 13)
+	local ticks = panel(mini, "Graduations", 1)
+	ticks.BackgroundTransparency = 1
+	for i = 0, 71 do
+		local a = math.rad(i * 5)
+		local length = if i % 18 == 0 then 5 elseif i % 3 == 0 then 4 else 2
+		local tickRadius = 0.474 - length / 360
+		make("Frame", ticks, {
+			Name = "Tick",
+			AnchorPoint = center,
+			Size = UDim2.fromOffset(1, length),
+			Position = UDim2.fromScale(
+				0.5 + tickRadius * math.sin(a),
+				0.5 - tickRadius * math.cos(a)
+			),
+			Rotation = i * 5,
+			BorderSizePixel = 0,
+			BackgroundColor3 = if i == 0 then orange else paper,
+			BackgroundTransparency = if i % 3 == 0 then 0.48 else 0.73,
+		})
+	end
 	label(mini, "Player", "▲", orange, 23)
 	local overlay = panel(gui, "Overview", 1)
 	overlay.BackgroundTransparency = 0.31
@@ -307,7 +321,7 @@ local function start()
 			return
 		end
 		pivot.Rotation = -math.deg(angle)
-		heading.Text = points[math.round(angle * 4 / math.pi) % 8 + 1]
+		ticks.Rotation = pivot.Rotation
 		for i, t in letters do
 			local a = (i - 1) * math.pi / 4 - angle
 			t.Position = UDim2.fromScale(0.5 + 0.408 * math.sin(a), 0.5 - 0.408 * math.cos(a))
